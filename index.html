@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รถพ่วง">
+<meta name="theme-color" content="#1f2937">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>รถพ่วง</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Sukhumvit Set","Thonburi","Noto Sans Thai",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font-family:inherit}
+.hidden{display:none!important}
+header{color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 16px 16px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:24px}
+header .sub{font-size:14px;opacity:.85}
+.back{width:44px;height:44px;border:0;background:transparent;color:#fff;font-size:28px;line-height:1}
+main{padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+.big{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 16px;border-radius:14px;background:#fff;border:2px solid;font-size:20px;font-weight:600;color:#111827;text-align:left;width:100%}
+.big .n{width:44px;height:44px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.big small{display:block;font-size:14px;font-weight:400;color:#4b5563}
+.card{background:#fff;border-radius:14px}
+.stat{display:flex;justify-content:space-between;padding:14px 16px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:14px;color:#4b5563}
+.h2{font-size:16px;font-weight:600;margin:6px 0 -6px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #e5e7eb}
+.item:last-child{border-bottom:0}
+.item b{display:block;font-size:16px}
+.item span{font-size:13px;color:#4b5563}
+.cancel{height:44px;padding:0 12px;border-radius:10px;border:1px solid #b91c1c;background:#fff;color:#b91c1c;font-size:14px;flex:none}
+.empty{padding:16px;color:#4b5563;font-size:15px}
+.label{font-size:17px;font-weight:600;margin-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip{min-height:52px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-size:16px;color:#111827;padding:4px}
+.chip.on{border:2px solid var(--c);background:var(--bg);font-weight:700}
+input.num,input.txt{width:100%;height:60px;border-radius:10px;border:1px solid #d1d5db;padding:0 14px;font-size:26px;font-weight:700;background:#fff}
+input.txt{font-size:22px}
+input.bad{border:2px solid #b91c1c}
+.hint{font-size:14px;margin-top:6px;color:#4b5563}
+.hint.ok{color:#15803d}.hint.warn{color:#b91c1c;font-weight:600}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.photos.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.photo{position:relative;height:110px;border-radius:12px;border:2px dashed #9ca3af;background:#fff center/cover no-repeat;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:15px;color:#374151;text-align:center;padding:4px}
+.photo.wide{grid-column:1/-1;height:170px;background-color:#111827;color:#fef9c3;border:0}
+.photo.has{border:0}
+.photo input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.photo .st{position:absolute;left:6px;bottom:6px;font-size:12px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff}
+.photo .rot{position:absolute;right:6px;top:6px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;z-index:2}
+.save{height:60px;border-radius:12px;border:0;color:#fff;font-size:20px;font-weight:700;margin-top:6px}
+.save:disabled{opacity:.5}
+.gps{font-size:13px;color:#4b5563;text-align:center}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);background:#111827;color:#fff;padding:14px 16px;border-radius:12px;font-size:16px;text-align:center;z-index:9}
+.msg{padding:40px 20px;text-align:center;font-size:18px;color:#374151}
+</style>
+</head>
+<body>
+<div id="app"><div class="msg">กำลังโหลด…</div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG = window.TRUCK_CONFIG;
+  var KEY_STORE = 'td_key', CACHE_STORE = 'td_init';
+  var state = { key: '', data: null, form: null };
+  var app = document.getElementById('app');
+
+  var KINDS = {
+    pickup: { title: 'รับสินค้า', sub: 'ขึ้นของที่โม่หิน / บ่อทราย', color: '#1d4ed8', bg: '#dbeafe', n: 1 },
+    unload: { title: 'ลงของที่โรงโม่', sub: 'ซีแพค / ออฟฟิส / หน้างาน', color: '#15803d', bg: '#dcfce7', n: 2 },
+    fuel: { title: 'เติมน้ำมัน', sub: 'ถ่ายหน้าตู้จ่าย + เลขไมล์', color: '#c2410c', bg: '#ffedd5', n: 3 }
+  };
+
+  // ------------------------------------------------------------ helpers
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n, d) {
+    if (n === null || n === undefined || isNaN(n)) return '-';
+    return Number(n).toLocaleString('th-TH', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+  function toNum(v) {
+    var n = parseFloat(String(v || '').replace(/,/g, ''));
+    return isNaN(n) ? null : n;
+  }
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  function whenText(iso) {
+    var d = new Date(iso), now = new Date();
+    var hm = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) return 'วันนี้ ' + hm;
+    if (diff === 1) return 'เมื่อวาน ' + hm;
+    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + hm;
+  }
+  var toastTimer;
+  function toast(msg, ms) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.add('hidden'); }, ms || 2500);
+  }
+
+  function api(body) {
+    body.key = state.key;
+    return fetch(CFG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); });
+  }
+
+  // ------------------------------------------------------------ start
+  function start() {
+    var q = new URLSearchParams(location.search).get('k');
+    var stored = null;
+    try { stored = localStorage.getItem(KEY_STORE); } catch (e) {}
+    state.key = q || stored || '';
+    if (!state.key) { app.innerHTML = '<div class="msg">ลิงก์ไม่ถูกต้อง<br>กรุณาขอลิงก์ใหม่จากออฟฟิศ</div>'; return; }
+    try {
+      localStorage.setItem(KEY_STORE, state.key);
+      var cached = JSON.parse(localStorage.getItem(CACHE_STORE) || 'null');
+      if (cached && cached.key === state.key) state.data = cached.data;
+    } catch (e) {}
+    window.addEventListener('hashchange', route);
+    route();
+    refresh();
+  }
+
+  function refresh() {
+    return api({ action: 'init' }).then(function (res) {
+      if (!res.ok) {
+        if (res.code === 'BAD_KEY') {
+          try { localStorage.removeItem(CACHE_STORE); } catch (e) {}
+          app.innerHTML = '<div class="msg">ลิงก์นี้ใช้งานไม่ได้แล้ว<br>กรุณาขอลิงก์ใหม่จากออฟฟิศ</div>';
+          state.data = null;
+          return;
+        }
+        throw new Error(res.error);
+      }
+      state.data = res;
+      try { localStorage.setItem(CACHE_STORE, JSON.stringify({ key: state.key, data: res })); } catch (e) {}
+      if (!location.hash || location.hash === '#') renderHome();
+    }).catch(function () {
+      if (!state.data) app.innerHTML = '<div class="msg">เชื่อมต่อไม่ได้<br><button class="cancel" onclick="location.reload()">ลองใหม่</button></div>';
+      else toast('ออฟไลน์ แสดงข้อมูลล่าสุดที่มี');
+    });
+  }
+
+  function route() {
+    var h = location.hash.replace('#', '');
+    if (KINDS[h]) {
+      if (!state.data) { location.hash = ''; return; }
+      renderForm(h);
+    } else {
+      state.form = null;
+      if (state.data) renderHome();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  // ------------------------------------------------------------ home
+  function recentTitle(r) {
+    if (r.kind === 'pickup') return 'รับสินค้า · ' + r.type;
+    if (r.kind === 'unload') return 'ลงของ · ' + r.place;
+    return 'เติมน้ำมัน · ' + r.place;
+  }
+  function recentDetail(r) {
+    var w = r.kind === 'fuel' ? fmt(r.liters) + ' ลิตร' : fmt((r.weight || 0) / 1000, 2) + ' ตัน';
+    return whenText(r.time) + ' · ' + w;
+  }
+
+  function renderHome() {
+    var d = state.data, t = d.truck;
+    var html = '<header style="background:#1f2937"><div><div class="sub">สวัสดีครับ คุณ' + esc(t.driver) +
+      '</div><h1>รถเบอร์ ' + esc(t.number) + '</h1><div class="sub">' + esc(t.plate) + '</div></div></header><main>';
+    ['pickup', 'unload', 'fuel'].forEach(function (k) {
+      var K = KINDS[k];
+      html += '<a href="#' + k + '" class="big" style="border-color:' + K.color + ';text-decoration:none">' +
+        '<span class="n" style="background:' + K.color + '">' + K.n + '</span><span>' + K.title +
+        '<small>' + K.sub + '</small></span></a>';
+    });
+    html += '<div class="card stat"><div><span>รอบ ' + esc(d.period.label) + '</span><b>' + fmt(d.period.trips) +
+      ' เที่ยว</b></div><div style="text-align:right"><span>น้ำหนักรวม</span><b>' + fmt(d.period.tons, 2) + ' ตัน</b></div></div>';
+    html += '<div class="h2">รายการของฉัน (7 วันล่าสุด)</div><div class="card">';
+    if (!d.recent.length) html += '<div class="empty">ยังไม่มีรายการ</div>';
+    d.recent.slice(0, 30).forEach(function (r, i) {
+      html += '<div class="item"><div><b>' + esc(recentTitle(r)) + '</b><span>' + esc(recentDetail(r)) + '</span></div>' +
+        (r.cancelMinutesLeft > 0 ? '<button class="cancel" data-i="' + i + '">ยกเลิก (' + r.cancelMinutesLeft + ' นาที)</button>' : '') + '</div>';
+    });
+    html += '</div></main>';
+    app.innerHTML = html;
+    Array.prototype.forEach.call(app.querySelectorAll('.cancel[data-i]'), function (b) {
+      b.onclick = function () { cancelRecord(d.recent[+b.getAttribute('data-i')], b); };
+    });
+  }
+
+  function cancelRecord(r, btn) {
+    if (!confirm('ยกเลิกรายการนี้?\n' + recentTitle(r) + '\n' + recentDetail(r) + '\n\nยกเลิกแล้วต้องกรอกใหม่')) return;
+    btn.disabled = true;
+    api({ action: 'cancel', kind: r.kind, id: r.id }).then(function (res) {
+      if (res.ok) { toast('ยกเลิกแล้ว'); refresh(); }
+      else { alert(res.code === 'TOO_LATE' ? 'เกินเวลายกเลิกแล้ว กรุณาแจ้งออฟฟิศ' : 'ยกเลิกไม่ได้: ' + res.error); btn.disabled = false; refresh(); }
+    }).catch(function () { alert('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); btn.disabled = false; });
+  }
+
+  // ------------------------------------------------------------ forms
+  function formSpec(kind) {
+    var L = state.data.lists;
+    if (kind === 'pickup') return [
+      { t: 'chips', name: 'type', label: 'ชนิดสินค้า', opts: L.stoneTypes, cols: 3 },
+      { t: 'photo', name: 'bill', label: 'รูปบิลชั่งต้นทาง', wide: true, landscape: true, prompt: 'แตะเพื่อถ่ายบิล (แนวนอน ให้เต็มกรอบ)' },
+      { t: 'num', name: 'weight', label: 'น้ำหนักสุทธิ (กก.)' },
+      { t: 'num', name: 'mileage', label: 'เลขไมล์' },
+      { t: 'photos', label: 'รูปสินค้าบนรถ / รูปคลุมผ้าใบ', items: [{ name: 'product', prompt: '+ รูปสินค้า' }, { name: 'tarp', prompt: '+ รูปคลุมผ้าใบ' }] }
+    ];
+    if (kind === 'unload') return [
+      { t: 'chips', name: 'place', label: 'ปลายทาง', opts: L.plants, cols: 2 },
+      { t: 'chips', name: 'type', label: 'ชนิดสินค้า', opts: L.stoneTypes, cols: 3, def: state.data.lastPickup ? state.data.lastPickup.type : '' },
+      { t: 'photo', name: 'bill', label: 'รูปบิลชั่งของโรงโม่', wide: true, landscape: true, prompt: 'แตะเพื่อถ่ายบิล (แนวนอน ให้เต็มกรอบ)' },
+      { t: 'num', name: 'weight', label: 'น้ำหนักตาชั่งโรงโม่ (กก.)' },
+      { t: 'num', name: 'mileage', label: 'เลขไมล์' },
+      { t: 'photos', label: 'รูปตอนลงของ (3 รูป)', three: true, items: [{ name: 'p1', prompt: '+ รูป 1' }, { name: 'p2', prompt: '+ รูป 2' }, { name: 'p3', prompt: '+ รูป 3' }] }
+    ];
+    return [
+      { t: 'chips', name: 'place', label: 'ปั๊ม', opts: L.oilStations, cols: 2 },
+      { t: 'photo', name: 'bill', label: 'รูปหน้าตู้จ่าย (เห็นลิตรและบาท)', wide: true, prompt: 'แตะเพื่อถ่ายรูป' },
+      { t: 'txt', name: 'billNo', label: 'เลขที่บิล' },
+      { t: 'num', name: 'liters', label: 'ลิตร', dec: true },
+      { t: 'num', name: 'amount', label: 'จำนวนเงิน (บาท)', dec: true },
+      { t: 'num', name: 'mileage', label: 'เลขไมล์' }
+    ];
+  }
+
+  function renderForm(kind) {
+    var K = KINDS[kind], spec = formSpec(kind);
+    var f = state.form = { kind: kind, clientId: uid(), values: {}, photos: {}, busy: 0, lat: null, lng: null };
+    var html = '<header style="background:' + K.color + '"><button class="back" aria-label="กลับ" id="back">‹</button><div><h1>' +
+      K.title + '</h1><div class="sub">รถเบอร์ ' + esc(state.data.truck.number) + '</div></div></header><main style="--c:' + K.color + ';--bg:' + K.bg + '">';
+    spec.forEach(function (s) {
+      if (s.t === 'chips') {
+        f.values[s.name] = s.def && s.opts.indexOf(s.def) >= 0 ? s.def : '';
+        html += '<div><div class="label">' + s.label + '</div><div class="chips' + (s.cols === 3 ? ' three' : '') + '" data-name="' + s.name + '">';
+        s.opts.forEach(function (o) {
+          html += '<button type="button" class="chip' + (o === f.values[s.name] ? ' on' : '') + '" data-v="' + esc(o) + '">' + esc(o) + '</button>';
+        });
+        html += '</div></div>';
+      } else if (s.t === 'photo') {
+        html += '<div><div class="label">' + s.label + '</div><div class="photos">' + photoTile(s.name, s.prompt, true, s.landscape) + '</div></div>';
+      } else if (s.t === 'photos') {
+        html += '<div><div class="label">' + s.label + '</div><div class="photos' + (s.three ? ' three' : '') + '">';
+        s.items.forEach(function (it) { html += photoTile(it.name, it.prompt, false, false); });
+        html += '</div></div>';
+      } else {
+        html += '<div><label class="label" for="f_' + s.name + '" style="display:block">' + s.label + '</label><input id="f_' + s.name +
+          '" class="' + (s.t === 'txt' ? 'txt' : 'num') + '" data-name="' + s.name + '" autocomplete="off" ' +
+          (s.t === 'num' ? 'inputmode="' + (s.dec ? 'decimal' : 'numeric') + '"' : 'inputmode="text"') + '><div class="hint" id="h_' + s.name + '"></div></div>';
+      }
+    });
+    if (kind === 'fuel') html += '<div class="hint" id="h_price"></div>';
+    html += '<button type="button" class="save" id="save" style="background:' + K.color + '">บันทึก</button><div class="gps" id="gps">กำลังหาพิกัด…</div></main>';
+    app.innerHTML = html;
+
+    document.getElementById('back').onclick = function () { history.length > 1 ? history.back() : (location.hash = ''); };
+    Array.prototype.forEach.call(app.querySelectorAll('.chips'), function (box) {
+      box.onclick = function (e) {
+        var b = e.target.closest('.chip'); if (!b) return;
+        f.values[box.getAttribute('data-name')] = b.getAttribute('data-v');
+        Array.prototype.forEach.call(box.children, function (c) { c.classList.toggle('on', c === b); });
+      };
+    });
+    Array.prototype.forEach.call(app.querySelectorAll('input[data-name]'), function (inp) {
+      inp.oninput = function () {
+        var name = inp.getAttribute('data-name');
+        if (inp.classList.contains('num')) {
+          var raw = inp.value.replace(/[^\d.]/g, '');
+          var n = toNum(raw);
+          f.values[name] = n;
+          if (n !== null && !/\.$|\.\d*0$/.test(raw)) inp.value = raw.indexOf('.') >= 0 ? raw : fmt(n);
+        } else f.values[name] = inp.value.trim();
+        updateHints();
+      };
+    });
+    Array.prototype.forEach.call(app.querySelectorAll('.photo input[type=file]'), function (inp) {
+      inp.onchange = function () { if (inp.files && inp.files[0]) handlePhoto(inp.closest('.photo'), inp.files[0], 0); inp.value = ''; };
+    });
+    document.getElementById('save').onclick = function () { submit(); };
+    locate();
+    updateHints();
+  }
+
+  function photoTile(name, prompt, wide, landscape) {
+    return '<label class="photo' + (wide ? ' wide' : '') + '" data-name="' + name + '" data-land="' + (landscape ? 1 : 0) + '"><span class="pp">' +
+      prompt + '</span><input type="file" accept="image/*" capture="environment"></label>';
+  }
+
+  function locate() {
+    var g = document.getElementById('gps');
+    if (!navigator.geolocation) { g.textContent = 'มือถือนี้ไม่มีพิกัด'; return; }
+    var f = state.form;
+    navigator.geolocation.getCurrentPosition(function (p) {
+      if (state.form !== f) return;
+      f.lat = p.coords.latitude; f.lng = p.coords.longitude;
+      g.textContent = 'ได้พิกัดแล้ว ✓';
+    }, function () {
+      if (state.form === f) g.textContent = 'ไม่ได้พิกัด (บันทึกได้ตามปกติ)';
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+
+  // ------------------------------------------------------------ hints
+  function setHint(id, text, cls) {
+    var h = document.getElementById(id); if (!h) return;
+    h.textContent = text || '';
+    h.className = 'hint' + (cls ? ' ' + cls : '');
+  }
+
+  function mileageProblem(kind, m) {
+    var last = state.data.lastMileage, max = state.data.limits.maxKmJump;
+    if (m === null || last === null) return null;
+    if (kind === 'fuel' ? m < last : m <= last) return 'น้อยกว่าครั้งก่อน';
+    if (m > last + max) return 'มากกว่าครั้งก่อนเกิน ' + fmt(max) + ' กม.';
+    return null;
+  }
+
+  function updateHints() {
+    var f = state.form, d = state.data, v = f.values, L = d.limits;
+    if ('weight' in v || document.getElementById('h_weight')) {
+      var w = v.weight;
+      if (w === null || w === undefined) setHint('h_weight', '');
+      else {
+        var t = '≈ ' + fmt(w / 1000, 2) + ' ตัน';
+        var bad = w < L.weightMinKg || w > L.weightMaxKg;
+        if (f.kind === 'unload' && d.lastPickup && d.lastPickup.weight) t += ' · ต้นทาง ' + fmt(d.lastPickup.weight) + ' (ต่าง ' + fmt(w - d.lastPickup.weight) + ' กก.)';
+        setHint('h_weight', bad ? t + ' · ตัวเลขดูผิดปกติ ตรวจอีกครั้ง' : t, bad ? 'warn' : 'ok');
+      }
+    }
+    var m = v.mileage, last = d.lastMileage;
+    if (m === null || m === undefined) setHint('h_mileage', last !== null ? 'ครั้งก่อน ' + fmt(last) : '');
+    else {
+      var p = mileageProblem(f.kind, m);
+      setHint('h_mileage', last === null ? '' : (p ? 'ตัวเลขไม่ครบหรือผิด? ' + p + ' (ครั้งก่อน ' + fmt(last) + ')' : 'ครั้งก่อน ' + fmt(last) + ' · วิ่งมา ' + fmt(m - last) + ' กม.'), p ? 'warn' : 'ok');
+      var mi = document.getElementById('f_mileage'); if (mi) mi.classList.toggle('bad', !!p);
+    }
+    if (f.kind === 'fuel') {
+      if (v.liters && v.amount) {
+        var price = v.amount / v.liters, ref = d.fuelRefPrice;
+        var off = Math.abs(price - ref) / ref > L.fuelPriceTolerance;
+        setHint('h_price', '≈ ' + fmt(price, 2) + ' บาท/ลิตร' + (off ? ' · ห่างจากราคาปกติ (' + fmt(ref, 2) + ') ตรวจอีกครั้ง' : ' · ราคาปกติ'), off ? 'warn' : 'ok');
+      } else setHint('h_price', '');
+    }
+  }
+
+  // ------------------------------------------------------------ photos
+  function loadBitmap(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return loadImg(file); });
+    }
+    return loadImg(file);
+  }
+  function loadImg(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { ok(img); };
+      img.onerror = bad;
+      img.src = url;
+    });
+  }
+
+  /** Resize, rotate (degrees clockwise) and return a JPEG data URL. */
+  function toJpeg(src, rot) {
+    var w = src.width, h = src.height, max = CFG.PHOTO_MAX_SIDE;
+    var s = Math.min(1, max / Math.max(w, h));
+    var sw = Math.round(w * s), sh = Math.round(h * s);
+    var turn = rot % 180 !== 0;
+    var c = document.createElement('canvas');
+    c.width = turn ? sh : sw; c.height = turn ? sw : sh;
+    var x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate(rot * Math.PI / 180);
+    x.drawImage(src, -sw / 2, -sh / 2, sw, sh);
+    return c.toDataURL('image/jpeg', CFG.PHOTO_QUALITY);
+  }
+
+  function handlePhoto(tile, file, extraRot) {
+    var f = state.form, name = tile.getAttribute('data-name');
+    tile._file = file;
+    loadBitmap(file).then(function (bmp) {
+      var rot = extraRot || 0;
+      if (!extraRot && tile.getAttribute('data-land') === '1' && bmp.height > bmp.width) rot = 90; // bills are landscape
+      tile._rot = rot;
+      var data = toJpeg(bmp, rot);
+      showTile(tile, data, 'กำลังส่ง…');
+      f.photos[name] = null;
+      f.busy++;
+      var send = function (tries) {
+        return api({ action: 'upload', kind: f.kind, field: name, data: data }).then(function (res) {
+          if (!res.ok) throw new Error(res.error);
+          return res;
+        }).catch(function (e) {
+          if (tries > 0) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return send(tries - 1); });
+          throw e;
+        });
+      };
+      send(2).then(function (res) {
+        if (state.form !== f || tile._rot !== rot || tile._file !== file) return;
+        f.photos[name] = res.path;
+        setStatus(tile, 'ส่งแล้ว ✓');
+      }).catch(function () {
+        if (state.form === f) setStatus(tile, 'ส่งไม่สำเร็จ แตะเพื่อถ่ายใหม่');
+      }).then(function () { f.busy--; });
+    }).catch(function () { toast('เปิดรูปไม่ได้ ลองถ่ายใหม่'); });
+  }
+
+  function showTile(tile, data, status) {
+    tile.classList.add('has');
+    tile.style.backgroundImage = 'url(' + data + ')';
+    tile.style.backgroundSize = tile.classList.contains('wide') ? 'contain' : 'cover';
+    var pp = tile.querySelector('.pp'); if (pp) pp.classList.add('hidden');
+    setStatus(tile, status);
+    if (!tile.querySelector('.rot')) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'rot'; b.setAttribute('aria-label', 'หมุนรูป'); b.textContent = '⟳';
+      b.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (tile._file) handlePhoto(tile, tile._file, ((tile._rot || 0) + 90) % 360 || 360);
+      };
+      tile.appendChild(b);
+    }
+  }
+  function setStatus(tile, text) {
+    var st = tile.querySelector('.st');
+    if (!st) { st = document.createElement('span'); st.className = 'st'; tile.appendChild(st); }
+    st.textContent = text;
+  }
+
+  // ------------------------------------------------------------ submit
+  var NEED = {
+    pickup: { values: { type: 'เลือกชนิดสินค้า', weight: 'กรอกน้ำหนัก', mileage: 'กรอกเลขไมล์' }, photos: { bill: 'ถ่ายรูปบิลชั่ง', product: 'ถ่ายรูปสินค้า', tarp: 'ถ่ายรูปคลุมผ้าใบ' } },
+    unload: { values: { place: 'เลือกปลายทาง', type: 'เลือกชนิดสินค้า', weight: 'กรอกน้ำหนัก', mileage: 'กรอกเลขไมล์' }, photos: { bill: 'ถ่ายรูปบิลชั่ง', p1: 'ถ่ายรูป 1', p2: 'ถ่ายรูป 2', p3: 'ถ่ายรูป 3' } },
+    fuel: { values: { place: 'เลือกปั๊ม', billNo: 'กรอกเลขที่บิล', liters: 'กรอกจำนวนลิตร', amount: 'กรอกจำนวนเงิน', mileage: 'กรอกเลขไมล์' }, photos: { bill: 'ถ่ายรูปหน้าตู้จ่าย' } }
+  };
+
+  function submit(confirmFlags) {
+    var f = state.form, need = NEED[f.kind], missing = [];
+    if (f.busy > 0) { toast('รอส่งรูปให้เสร็จก่อน'); return; }
+    Object.keys(need.values).forEach(function (k) { var v = f.values[k]; if (v === null || v === undefined || v === '') missing.push(need.values[k]); });
+    Object.keys(need.photos).forEach(function (k) { if (!f.photos[k]) missing.push(need.photos[k]); });
+    if (missing.length) { alert('ยังขาด:\n- ' + missing.join('\n- ')); return; }
+
+    var body = { action: f.kind, clientId: f.clientId, photos: f.photos, lat: f.lat, lng: f.lng, confirm: confirmFlags || {} };
+    Object.keys(f.values).forEach(function (k) { body[k] = f.values[k]; });
+    var btn = document.getElementById('save');
+    btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+    api(body).then(function (res) {
+      if (res.ok) {
+        toast(res.duplicate ? 'รายการนี้บันทึกไว้แล้ว' : 'บันทึกแล้ว ✓', 3000);
+        location.hash = '';
+        refresh();
+        return;
+      }
+      btn.disabled = false; btn.textContent = 'บันทึก';
+      var c = body.confirm;
+      if (res.code === 'MILEAGE_CHECK') {
+        if (confirm('เลขไมล์ ' + fmt(f.values.mileage) + ' ดูผิดปกติ\nครั้งก่อน ' + fmt(res.lastMileage) + '\n\nยืนยันว่าถูกต้อง?')) { c.mileage = true; submit(c); }
+        else document.getElementById('f_mileage').focus();
+      } else if (res.code === 'WEIGHT_CHECK') {
+        if (confirm('น้ำหนัก ' + fmt(f.values.weight) + ' กก. ดูผิดปกติ\n\nยืนยันว่าถูกต้อง?')) { c.weight = true; submit(c); }
+      } else if (res.code === 'PRICE_CHECK') {
+        if (confirm('ราคา ' + fmt(res.pricePerLiter, 2) + ' บาท/ลิตร ห่างจากปกติ (' + fmt(res.refPrice, 2) + ')\nตรวจลิตรและจำนวนเงินอีกครั้ง\n\nยืนยันว่าถูกต้อง?')) { c.price = true; submit(c); }
+      } else if (res.code === 'DUP_BILL') {
+        alert('เลขที่บิลนี้บันทึกไปแล้ว\nถ้าเติม 2 บิล ให้ใส่เลขที่บิลของใบที่สอง');
+      } else if (res.code === 'BAD_KEY') {
+        alert('ลิงก์นี้ใช้งานไม่ได้แล้ว กรุณาขอลิงก์ใหม่จากออฟฟิศ');
+      } else {
+        alert('บันทึกไม่สำเร็จ: ' + (res.error || res.code));
+      }
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'บันทึก';
+      alert('ส่งไม่สำเร็จ (สัญญาณอาจไม่ดี)\nข้อมูลยังอยู่ กดบันทึกอีกครั้งได้เลย');
+    });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
