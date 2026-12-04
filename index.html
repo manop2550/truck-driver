@@ -226,7 +226,7 @@ input.bad{border:2px solid #b91c1c}
       { t: 'photos', label: 'รูปสินค้าบนรถ / รูปคลุมผ้าใบ', items: [{ name: 'product', prompt: '+ รูปสินค้า' }, { name: 'tarp', prompt: '+ รูปคลุมผ้าใบ' }] }
     ];
     if (kind === 'unload') return [
-      { t: 'chips', name: 'place', label: 'ปลายทาง', opts: L.plants, cols: 2 },
+      { t: 'chips', name: 'place', label: 'ปลายทาง', opts: L.plants, cols: 2, auto: true },
       { t: 'chips', name: 'type', label: 'ชนิดสินค้า', opts: L.stoneTypes, cols: 3, def: state.data.lastPickup ? state.data.lastPickup.type : '' },
       { t: 'photo', name: 'bill', label: 'รูปบิลชั่งของโรงโม่', wide: true, landscape: true, prompt: 'แตะเพื่อถ่ายบิล (แนวนอน ให้เต็มกรอบ)' },
       { t: 'num', name: 'weight', label: 'น้ำหนักตาชั่งโรงโม่ (กก.)' },
@@ -255,7 +255,7 @@ input.bad{border:2px solid #b91c1c}
         s.opts.forEach(function (o) {
           html += '<button type="button" class="chip' + (o === f.values[s.name] ? ' on' : '') + '" data-v="' + esc(o) + '">' + esc(o) + '</button>';
         });
-        html += '</div></div>';
+        html += '</div>' + (s.auto ? '<div class="hint" id="h_' + s.name + '"></div>' : '') + '</div>';
       } else if (s.t === 'photo') {
         html += '<div><div class="label">' + s.label + '</div><div class="photos">' + photoTile(s.name, s.prompt, true, s.landscape) + '</div></div>';
       } else if (s.t === 'photos') {
@@ -277,6 +277,7 @@ input.bad{border:2px solid #b91c1c}
       box.onclick = function (e) {
         var b = e.target.closest('.chip'); if (!b) return;
         f.values[box.getAttribute('data-name')] = b.getAttribute('data-v');
+        if (box.getAttribute('data-name') === 'place') { f.placeTouched = true; setHint('h_place', ''); }
         Array.prototype.forEach.call(box.children, function (c) { c.classList.toggle('on', c === b); });
       };
     });
@@ -313,10 +314,43 @@ input.bad{border:2px solid #b91c1c}
       if (state.form !== f) return;
       f.lat = p.coords.latitude; f.lng = p.coords.longitude;
       g.textContent = 'ได้พิกัดแล้ว ✓';
+      autoPlace(f);
     }, function () {
-      if (state.form === f) g.textContent = 'ไม่ได้พิกัด (บันทึกได้ตามปกติ)';
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      if (state.form !== f) return;
+      g.textContent = 'ไม่ได้พิกัด (บันทึกได้ตามปกติ)';
+      if (f.kind === 'unload' && !f.placeTouched) setHint('h_place', 'ไม่ได้พิกัด กรุณาเลือกปลายทางเอง');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
   }
+
+  /** Distance in meters between two GPS points. */
+  function meters(lat1, lng1, lat2, lng2) {
+    var r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  /** Unload form: pick the nearest known destination from the phone's GPS. */
+  function autoPlace(f) {
+    if (f.kind !== 'unload' || f.placeTouched || f.lat === null) return;
+    var list = (state.data.plantLocations || []).map(function (p) {
+      return { name: p.name, d: meters(f.lat, f.lng, p.lat, p.lng) };
+    }).filter(function (p) { return state.data.lists.plants.indexOf(p.name) >= 0; });
+    list.sort(function (a, b) { return a.d - b.d; });
+    var near = list[0];
+    if (!near || near.d > AUTO_PLACE_METERS) {
+      setHint('h_place', 'ไม่ได้อยู่ใกล้ปลายทางที่รู้จัก กรุณาเลือกเอง');
+      return;
+    }
+    f.values.place = near.name;
+    var box = app.querySelector('.chips[data-name="place"]');
+    if (box) Array.prototype.forEach.call(box.children, function (c) { c.classList.toggle('on', c.getAttribute('data-v') === near.name); });
+    var txt = 'เลือกให้จากพิกัด: ' + near.name + ' (ห่าง ' + fmt(near.d) + ' ม.) ถ้าไม่ใช่ แตะเลือกใหม่';
+    var other = list[1];
+    if (other && other.d - near.d < 300) txt += ' · ใกล้ ' + other.name + ' ด้วย ตรวจให้แน่ใจ';
+    setHint('h_place', txt, other && other.d - near.d < 300 ? 'warn' : 'ok');
+  }
+  var AUTO_PLACE_METERS = 1000;
 
   // ------------------------------------------------------------ hints
   function setHint(id, text, cls) {
