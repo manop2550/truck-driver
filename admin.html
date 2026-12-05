@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รายงานรถ">
+<link rel="apple-touch-icon" href="icon.png">
+<title>รายงานรถบรรทุก</title>
+<style>
+  body{font-family:-apple-system,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f4f5f7;color:#1f2937}
+  .wrap{max-width:640px;margin:0 auto;padding:14px}
+  h1{font-size:19px;margin:4px 0 12px}
+  h2{font-size:15px;margin:0 0 10px;color:#374151}
+  .pick{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .pick select{flex:1;font-size:16px;padding:8px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+  .pick button{font-size:18px;padding:6px 14px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;background:#e5e7eb;padding:4px;border-radius:10px}
+  .tabs button{flex:1;font-size:15px;padding:9px 4px;border:0;border-radius:8px;background:transparent;color:#4b5563}
+  .tabs button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .period{font-size:13px;color:#6b7280;margin-bottom:6px}
+  .big{font-size:30px;font-weight:700;line-height:1.15}
+  .big small{font-size:15px;font-weight:500;color:#6b7280}
+  .up{color:#15803d;font-weight:600}.down{color:#b91c1c;font-weight:600}.flat{color:#6b7280}
+  .sub{font-size:13px;color:#6b7280;margin-top:2px}
+  .mini{display:flex;gap:8px;margin-top:12px}
+  .mini div{flex:1;background:#f9fafb;border-radius:8px;padding:8px 4px;text-align:center}
+  .mini b{display:block;font-size:17px}
+  .mini span{font-size:12px;color:#6b7280}
+  .mini .up{color:#15803d}.mini .down{color:#b91c1c}
+  .goal{margin-top:14px}
+  .gtrack{position:relative;background:#eef0f3;border-radius:6px;height:14px}
+  .gfill{height:14px;border-radius:6px}
+  .mark{position:absolute;top:-4px;width:2px;height:22px;background:#111827}
+  .gtext{font-size:13px;margin-top:6px;line-height:1.5}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:4px;color:#4b5563}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .item{padding:12px 0;border-top:1px solid #f0f1f3}
+  .item:first-of-type{border-top:0}
+  .row{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px;gap:8px}
+  .row b{font-size:16px}
+  .tw{position:relative}
+  .track{background:#eef0f3;border-radius:6px;height:24px}
+  .track.thin{height:10px;margin-top:4px}
+  .bar{display:flex;height:100%;border-radius:6px;overflow:hidden}
+  .seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+  .prev{height:6px;background:#cbd5e1;border-radius:3px;margin-top:3px}
+  .tw .mark{top:-3px;height:36px}
+  .detail{font-size:12.5px;color:#4b5563;margin-top:5px;line-height:1.55}
+  .warn{background:#fef2f2;color:#991b1b;border-radius:6px;padding:2px 6px;font-size:12px}
+  .alert{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;line-height:1.6}
+  .alert b{color:#92400e}
+  .muted{color:#9ca3af;font-size:12px}
+  .err{color:#b91c1c}
+
+  .who{font-size:12.5px;color:#6b7280}
+  .tabs button{padding:9px 2px}
+  .chips{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .chip{font-size:14px;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #d1d5db;background:#fff;color:#374151}
+  .chip.on{border:2px solid #111827;font-weight:700}
+  .rec{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:0;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .rec.done{opacity:.7}
+  .rec .line{font-size:14px;margin:2px 0 6px}
+  .thumbs{display:flex;gap:6px;margin-bottom:6px;overflow:hidden}
+  .thumbs img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#e5e7eb}
+  .flags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .flag{font-size:12.5px;padding:3px 8px;border-radius:6px}
+  .flag.red{background:#fef2f2;color:#991b1b}.flag.yellow{background:#fffbeb;color:#92400e}
+  .st{font-size:13px;color:#6b7280}
+  .dhead{display:flex;align-items:center;gap:8px;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .dhead button{width:44px;height:44px;border:0;background:transparent;color:#fff;font-size:28px}
+  .dhead b{font-size:18px}.dsub{font-size:12.5px;opacity:.9}
+  .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ph{position:relative;display:block;height:130px;border-radius:8px;overflow:hidden;background:#e5e7eb}
+  .ph img{width:100%;height:100%;object-fit:cover}
+  .ph span{position:absolute;left:6px;bottom:6px;font-size:12px;background:rgba(0,0,0,.6);color:#fff;padding:2px 6px;border-radius:6px}
+  .ph.none{display:flex;align-items:center;justify-content:center}.ph.none span{position:static;background:none;color:#6b7280;text-align:center}
+  .form label{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:14px;color:#4b5563}
+  .form input,.form select{font:inherit;font-size:18px;height:48px;border:1px solid #d1d5db;border-radius:8px;padding:0 10px;background:#fff;color:#111827}
+  .form .chg{border:2px solid #d97706}
+  .was{color:#92400e;font-size:12.5px;min-height:0}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .acts button{font:inherit;font-size:16px;font-weight:700;height:54px;border-radius:12px}
+  .b1{border:0;background:#15803d;color:#fff}.b1.off{background:#fff;color:#b91c1c;border:1px solid #b91c1c}
+  .b2{border:2px solid #d97706;background:#fff;color:#92400e}
+  button:disabled{opacity:.45}
+  #toast{display:none;position:fixed;left:16px;right:16px;bottom:24px;background:#111827;color:#fff;padding:14px;border-radius:12px;text-align:center;font-size:15px;z-index:9}
+</style></head>
+<body><div class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><h1>รายงานรถบรรทุก</h1><span class="who" id="who"></span></div>
+  <div class="pick" id="monthpick">
+    <button onclick="shift(-1)" aria-label="เดือนก่อน">‹</button>
+    <select id="m" aria-label="เดือน"></select><select id="y" aria-label="ปี"></select>
+    <button onclick="shift(1)" aria-label="เดือนถัดไป">›</button>
+  </div>
+  <div class="tabs">
+    <button id="t-tons" class="on" onclick="setView('tons')">ตัน</button>
+    <button id="t-fuel" onclick="setView('fuel')">น้ำมัน</button>
+    <button id="t-plant" onclick="setView('plant')">โรงงาน</button>
+    <button id="t-check" onclick="setView('check')">ตรวจข้อมูล</button>
+  </div>
+  <div id="out"><p class="muted">กำลังโหลด...</p></div>
+</div>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script>
+
+var MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+var COLORS={'หิน 3/4':'#2563eb','หิน 3/8':'#f59e0b','หิน 1':'#16a34a','หินฝุ่น':'#9ca3af'};
+var EXTRA=['#9333ea','#e11d48','#0891b2','#854d0e'];
+var PLANT_COLORS=['#2563eb','#f59e0b','#16a34a','#e11d48','#9333ea','#0891b2','#854d0e','#6b7280'];
+var DATA=null, VIEW='tons';
+try{VIEW=localStorage.getItem('truckView')||'tons';}catch(e){}
+
+function colorOf(t,types){return COLORS[t]||EXTRA[Math.max(0,types.indexOf(t))%EXTRA.length];}
+function plantColor(k,order){return PLANT_COLORS[Math.max(0,order.indexOf(k))%PLANT_COLORS.length];}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(n,d){return Number(n).toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d});}
+// invert=true: going up is bad (fuel use)
+function chg(p,invert){
+  if(p===null||p===undefined) return '<span class="flat">–</span>';
+  if(Math.abs(p)<0.5) return '<span class="flat">● 0%</span>';
+  var good=invert?p<0:p>0;
+  return '<span class="'+(good?'up':'down')+'">'+(p>0?'▲ ':'▼ ')+fmt(Math.abs(p),0)+'%</span>';
+}
+function pts(p){
+  if(Math.abs(p)<0.5) return '<span class="flat">เท่าเดิม</span>';
+  return p>0?'<span class="up">▲ '+fmt(p,0)+' จุด</span>':'<span class="down">▼ '+fmt(-p,0)+' จุด</span>';
+}
+function period(mon,yr,day,full){var y=yr+543;return full?'ทั้งเดือน '+MONTHS[mon-1]+' '+y:'1–'+day+' '+MONTHS[mon-1]+' '+y;}
+function curP(d){return period(d.month,d.year,d.asOf,!d.isCurrent);}
+function prevP(d){return period(d.pm,d.py,d.prevDay,!d.isCurrent);}
+function statusColor(actual,pace){return actual>=pace?'#16a34a':(actual>=pace*0.8?'#f59e0b':'#dc2626');}
+function nz(v,d){return v===null||v===undefined?'–':fmt(v,d);}
+
+// ----- Tons view -----
+function kpiHtml(d){
+  var fillPct=d.fleetTarget?Math.min(100,d.totalTons/d.fleetTarget*100):0;
+  var paceLeft=d.fleetTarget?Math.min(100,d.fleetPace/d.fleetTarget*100):0;
+  var h='<div class="card"><div class="period">'+curP(d)+'</div>'+
+    '<div class="big">'+fmt(d.totalTons,1)+' <small>ตัน</small> &nbsp;'+chg(d.tonsChange)+'</div>'+
+    '<div class="sub">เทียบ '+prevP(d)+' ได้ '+fmt(d.prevTons,1)+' ตัน</div>'+
+    '<div class="mini">'+
+      '<div><b>'+d.totalTrips+' '+chg(d.tripsChange)+'</b><span>เที่ยว (ก่อน '+d.prevTrips+')</span></div>'+
+      '<div><b>'+d.activeTrucks+'/'+d.trucks.length+'</b><span>คันที่วิ่ง</span></div>'+
+      '<div><b>'+(d.totalTrips?fmt(d.totalTons/d.totalTrips,1):'0')+'</b><span>ตัน/เที่ยว</span></div>'+
+    '</div>'+
+    '<div class="goal"><div class="gtrack"><div class="gfill" style="width:'+fillPct+'%;background:'+statusColor(d.totalTons,d.fleetPace)+'"></div>'+
+      (d.isCurrent?'<div class="mark" style="left:'+paceLeft+'%"></div>':'')+'</div>'+
+    '<div class="gtext">เป้า '+fmt(d.fleetTarget,0)+' ตัน ('+d.trucks.length+' คัน × '+fmt(d.target,0)+') · ทำได้ <b>'+fmt(fillPct,0)+'%</b>';
+  if(d.isCurrent){
+    h+='<br>ถึงวันที่ '+d.asOf+' ควรได้ ~'+fmt(d.fleetPace,0)+' ตัน (เส้นดำ)'+
+       '<br>ถ้าวิ่งเท่านี้ไปจนสิ้นเดือน คาดว่าได้ <b>~'+fmt(d.projectedTons,0)+' ตัน ('+fmt(d.projectedPct,0)+'% ของเป้า)</b>';
+  }
+  return h+'</div></div></div>';
+}
+function truckHtml(t,d,scale){
+  var w=scale?t.tons/scale*100:0, pw=scale?t.prevTons/scale*100:0, mk=scale?Math.min(100,t.pace/scale*100):0;
+  var h='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+fmt(t.tons,1)+'</b> ตัน '+chg(t.change)+'</span></div>'+
+    '<div class="tw"><div class="track"><div class="bar" style="width:'+w+'%">';
+  t.parts.forEach(function(p){
+    h+='<div class="seg" style="width:'+p.pct+'%;background:'+colorOf(p.type,d.types)+'">'+(p.pct>=15&&w>25?fmt(p.pct,0)+'%':'')+'</div>';
+  });
+  h+='</div></div><div class="prev" style="width:'+pw+'%"></div><div class="mark" style="left:'+mk+'%"></div></div>';
+  var info=[t.trips+' เที่ยว'];
+  if(t.trips) info.push(fmt(t.perTrip,1)+' ตัน/เที่ยว');
+  info.push('ก่อน '+fmt(t.prevTons,1)+' ตัน');
+  info.push(d.isCurrent?'คาดสิ้นเดือน ~'+fmt(t.projected,0)+' ('+fmt(t.projectedPct,0)+'% เป้า)':fmt(t.projectedPct,0)+'% ของเป้า');
+  h+='<div class="detail">'+info.join(' · ');
+  if(!t.trips) h+=' <span class="warn">ยังไม่มีเที่ยวเดือนนี้</span>';
+  if(t.parts.length) h+='<br>'+t.parts.map(function(p){
+    return '<span class="dot" style="background:'+colorOf(p.type,d.types)+'"></span>'+esc(p.type)+' '+fmt(p.pct,0)+'%';
+  }).join(' &nbsp; ');
+  return h+'</div></div>';
+}
+function renderTons(d){
+  if(!d.trucks.length) return '<div class="card">ไม่พบข้อมูลเดือน '+MONTHS[d.month-1]+' '+(d.year+543)+'</div>';
+  var scale=d.target;
+  d.trucks.forEach(function(t){scale=Math.max(scale,t.tons,t.prevTons);});
+  var h=kpiHtml(d);
+  h+='<div class="card"><h2>รถแต่ละคัน</h2><div class="legend">'+
+    d.types.map(function(t){return '<span><span class="dot" style="background:'+colorOf(t,d.types)+'"></span>'+esc(t)+'</span>';}).join('')+
+    '<span><span class="dot" style="background:#cbd5e1"></span>ช่วงเดียวกันเดือนก่อน</span>'+
+    '<span><span class="dot" style="background:#111827;width:3px"></span>'+(d.isCurrent?'ควรได้ถึงวันนี้':'เป้า')+'</span></div>';
+  d.trucks.forEach(function(t){h+=truckHtml(t,d,scale);});
+  h+='</div>';
+  if(d.overall.length){
+    h+='<div class="card"><h2>สัดส่วนชนิดหิน รวมทุกคัน</h2><div class="track"><div class="bar" style="width:100%">'+
+      d.overall.map(function(p){return '<div class="seg" style="width:'+p.pct+'%;background:'+colorOf(p.type,d.types)+'">'+(p.pct>=12?fmt(p.pct,0)+'%':'')+'</div>';}).join('')+
+      '</div></div><div class="detail">'+d.overall.map(function(p){
+        return '<span class="dot" style="background:'+colorOf(p.type,d.types)+'"></span>'+esc(p.type)+' '+fmt(p.tons,1)+' ตัน ('+fmt(p.pct,1)+'%)';
+      }).join(' &nbsp; ')+'</div></div>';
+  }
+  if(d.skipped) h+='<p class="muted">ข้ามแถวน้ำหนักต่ำผิดปกติ (แถวทดสอบ) '+d.skipped+' แถว</p>';
+  return h;
+}
+
+// ----- Plant view -----
+function stack(parts,order,keyName,thin){
+  return '<div class="track'+(thin?' thin':'')+'"><div class="bar" style="width:100%">'+parts.map(function(p){
+    return '<div class="seg" style="width:'+p.pct+'%;background:'+plantColor(p[keyName],order)+'">'+(!thin&&p.pct>=12?fmt(p.pct,0)+'%':'')+'</div>';
+  }).join('')+'</div></div>';
+}
+function renderPlant(d){
+  var p=d.plant;
+  if(!p||!p.totalTons) return '<div class="card">ไม่มีข้อมูลลงของ '+curP(d)+'</div>';
+  var cur=p.plants.filter(function(x){return x.tons>0;}), prev=p.plants.filter(function(x){return x.prevTons>0;});
+  var h='<div class="card"><div class="period">ลงของ '+curP(d)+'</div>'+
+    '<div class="big">'+fmt(p.totalTons,1)+' <small>ตัน · '+p.trips+' เที่ยว</small></div>'+
+    '<div class="sub">เทียบ '+prevP(d)+' ได้ '+fmt(p.prevTons,1)+' ตัน · '+p.prevTrips+' เที่ยว</div>'+
+    '<div style="margin-top:12px">'+stack(cur,p.order,'key',false)+'</div>'+
+    (prev.length?stack(prev.map(function(x){return {key:x.key,pct:x.prevPct};}),p.order,'key',true)+'<div class="muted" style="margin-top:3px">แถบบาง = สัดส่วนช่วงเดียวกันเดือนก่อน</div>':'')+
+    '</div>';
+  if(p.alerts.length){
+    h+='<div class="alert">⚠️ <b>สัดส่วนลดลงผิดปกติ</b><br>'+p.alerts.map(function(a){
+      return esc(a.name)+' เหลือ <b>'+fmt(a.pct,0)+'%</b> (เดือนก่อน '+fmt(a.prevPct,0)+'%)';
+    }).join('<br>')+'</div>';
+  }
+  h+='<div class="card"><h2>แต่ละโรงงาน</h2>';
+  p.plants.forEach(function(x){
+    if(!x.tons&&!x.prevTons) return;
+    h+='<div class="item"><div class="row"><b><span class="dot" style="background:'+plantColor(x.key,p.order)+'"></span>'+esc(x.name)+'</b>'+
+      '<span><b>'+fmt(x.pct,0)+'%</b> '+pts(x.deltaPts)+'</span></div>'+
+      '<div class="detail">'+fmt(x.tons,1)+' ตัน · '+x.trips+' เที่ยว · เดือนก่อน '+fmt(x.prevPct,0)+'% ('+fmt(x.prevTons,1)+' ตัน)'+
+      (!x.tons?' <span class="warn">ยังไม่มีลงเดือนนี้</span>':'')+'</div></div>';
+  });
+  h+='</div><div class="card"><h2>รถแต่ละคันไปลงที่ไหน</h2>';
+  p.trucks.forEach(function(t){
+    h+='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span>'+fmt(t.tons,1)+' ตัน · '+t.trips+' เที่ยว</span></div>'+
+      stack(t.parts,p.order,'key',false)+'<div class="detail">'+t.parts.map(function(x){
+        var nm=p.plants.filter(function(y){return y.key===x.key;})[0];
+        return '<span class="dot" style="background:'+plantColor(x.key,p.order)+'"></span>'+esc(nm?nm.name:x.key)+' '+fmt(x.pct,0)+'%';
+      }).join(' &nbsp; ')+'</div></div>';
+  });
+  return h+'</div>';
+}
+
+// ----- Fuel view -----
+function renderFuel(d){
+  var f=d.fuel;
+  if(!f||!f.trucks.length) return '<div class="card">ไม่มีข้อมูลน้ำมัน '+curP(d)+'</div>';
+  var hl='เฉลี่ย '+f.histMonths+' เดือนก่อน';
+  var h='<div class="card"><div class="period">น้ำมัน '+curP(d)+'</div>'+
+    '<div class="big">'+fmt(f.liters,0)+' <small>ลิตร · '+fmt(f.baht,0)+' บาท</small></div>'+
+    '<div class="mini">'+
+      '<div><b>'+nz(f.lPerTon,2)+'</b><span>ลิตร/ตัน '+chg(f.lPerTonChange,true)+'</span></div>'+
+      '<div><b>'+nz(f.bahtPerTon,1)+'</b><span>บาท/ตัน</span></div>'+
+      '<div><b>'+nz(f.kmPerL,2)+'</b><span>กม./ลิตร '+chg(f.kmPerLChange)+'</span></div>'+
+    '</div><div class="sub" style="margin-top:8px">'+hl+': '+nz(f.histLPerTon,2)+' ลิตร/ตัน · '+nz(f.histKmPerL,2)+' กม./ลิตร'+
+    (f.pricePerL?' · ราคาเฉลี่ย '+fmt(f.pricePerL,2)+' บาท/ลิตร':'')+'</div></div>';
+
+  var max=0;
+  f.trucks.forEach(function(t){max=Math.max(max,t.lPerTon||0,t.histLPerTon||0);});
+  h+='<div class="card"><h2>ลิตรต่อตัน แต่ละคัน</h2><div class="legend">'+
+    '<span><span class="dot" style="background:#0891b2"></span>เดือนนี้</span>'+
+    '<span><span class="dot" style="background:#111827;width:3px"></span>'+hl+'</span>'+
+    '<span><span class="dot" style="background:#dc2626"></span>สูงกว่าปกติเกิน 10%</span></div>';
+  f.trucks.forEach(function(t){
+    var w=max&&t.lPerTon?t.lPerTon/max*100:0, mk=max&&t.histLPerTon?t.histLPerTon/max*100:-1;
+    var bad=t.lPerTonChange!==null&&t.lPerTonChange>10;
+    h+='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+nz(t.lPerTon,2)+'</b> ลิตร/ตัน '+chg(t.lPerTonChange,true)+'</span></div>'+
+      '<div class="tw"><div class="track"><div class="bar" style="width:'+w+'%;background:'+(bad?'#dc2626':'#0891b2')+'"></div></div>'+
+      (mk>=0?'<div class="mark" style="left:'+mk+'%;height:30px"></div>':'')+'</div>'+
+      '<div class="detail">'+fmt(t.liters,0)+' ลิตร · '+fmt(t.baht,0)+' บาท · เติม '+t.fills+' ครั้ง · วิ่ง '+fmt(t.tons,1)+' ตัน'+
+      '<br>กม./ลิตร '+nz(t.kmPerL,2)+' '+chg(t.kmPerLChange)+' ('+hl+' '+nz(t.histKmPerL,2)+') · ปกติ '+nz(t.histLPerTon,2)+' ลิตร/ตัน'+
+      (t.fills&&!t.tons?' <span class="warn">มีเติมน้ำมันแต่ไม่มีเที่ยวรับของ</span>':'')+'</div></div>';
+  });
+  h+='</div><p class="muted">ลิตร/ตัน ขึ้นกับระยะทางไปโรงงานด้วย ถ้าเดือนนี้ไปโรงงานไกลบ่อยขึ้น ค่าจะสูงขึ้นได้ ดูแท็บโรงงานประกอบ · กม./ลิตร คำนวณจากเลขไมล์ระหว่างการเติมแต่ละครั้ง (ข้ามเลขไมล์ที่กระโดดผิดปกติ)</p>';
+  return h;
+}
+
+// ===== TruckDriver admin page (GitHub Pages) =====
+var CFG=window.TRUCK_CONFIG, RKEY='', ME=null, CACHE={};
+var CHECK={date:null, truck:'', filter:'problem', records:null, open:null};
+var KIND={pickup:{t:'รับสินค้า',c:'#1d4ed8'},unload:{t:'ลงของ',c:'#15803d'},fuel:{t:'เติมน้ำมัน',c:'#c2410c'}};
+var FIELD_LABEL={type:'ชนิดสินค้า',place:'ปลายทาง / ปั๊ม',weight:'น้ำหนัก (กก.)',mileage:'เลขไมล์',liters:'ลิตร',amount:'จำนวนเงิน (บาท)',billNo:'เลขที่บิล'};
+var PHOTO_LABEL={bill:'บิล',product:'สินค้า',tarp:'ผ้าใบ',p1:'รูป 1',p2:'รูป 2',p3:'รูป 3'};
+
+function api(body){
+  body.rkey=RKEY;
+  return fetch(CFG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+    .then(function(r){return r.json();});
+}
+function errBox(msg){return '<div class="card err">'+esc(msg)+'</div>';}
+
+function draw(){
+  var out=document.getElementById('out');
+  if(VIEW==='check'){drawCheck();return;}
+  if(!DATA) return;
+  out.innerHTML=VIEW==='fuel'?renderFuel(DATA):(VIEW==='plant'?renderPlant(DATA):renderTons(DATA));
+}
+function setView(v){
+  VIEW=v; try{localStorage.setItem('truckView',v);}catch(e){}
+  ['tons','fuel','plant','check'].forEach(function(k){document.getElementById('t-'+k).className=k===v?'on':'';});
+  document.getElementById('monthpick').style.display=v==='check'?'none':'';
+  if(v==='check'&&!CHECK.records) loadDay(); else draw();
+}
+function load(){
+  var m=+document.getElementById('m').value, y=+document.getElementById('y').value;
+  var out=document.getElementById('out'), key=m+'/'+y;
+  if(CACHE[key]){DATA=CACHE[key];draw();}
+  else if(VIEW!=='check') out.innerHTML='<p class="muted">กำลังโหลด...</p>';
+  api({action:'admin.report',month:m,year:y-543}).then(function(res){
+    if(!res.ok) throw new Error(res.error||res.code);
+    CACHE[key]=res.data;
+    if(+document.getElementById('m').value===m&&+document.getElementById('y').value===y){DATA=res.data;draw();}
+  }).catch(function(e){if(VIEW!=='check'&&!CACHE[key]) out.innerHTML=errBox('โหลดไม่สำเร็จ: '+(e.message||e));});
+}
+function shift(n){
+  var ms=document.getElementById('m'), ys=document.getElementById('y');
+  var m=+ms.value+n, y=+ys.value;
+  if(m<1){m=12;y--;} if(m>12){m=1;y++;}
+  if(!ys.querySelector('option[value="'+y+'"]')) return;
+  ms.value=m; ys.value=y; load();
+}
+
+// ----- Check view -----
+function bkkToday(){var d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10);}
+function dayShift(n){var d=new Date(CHECK.date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);CHECK.date=d.toISOString().slice(0,10);loadDay();}
+function dayLabel(s){var p=s.split('-');return (+p[2])+' '+MONTHS[+p[1]-1]+' '+(+p[0]+543);}
+function hm(iso){var d=new Date(iso);return d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});}
+function truckNo(label){var m=String(label).match(/No\.?\s*(\d+)/i);return m?'เบอร์ '+m[1]:label;}
+function hasRed(r){return r.flags.some(function(f){return f.level==='red';});}
+function thumb(id,w){return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+w;}
+
+function loadDay(){
+  var out=document.getElementById('out');
+  CHECK.records=null; CHECK.open=null;
+  out.innerHTML=checkHead()+'<p class="muted">กำลังโหลดรายการ '+dayLabel(CHECK.date)+'... (ครั้งแรกของแต่ละวันอาจใช้เวลาสักครู่)</p>';
+  var date=CHECK.date;
+  api({action:'admin.records',date:date}).then(function(res){
+    if(date!==CHECK.date) return;
+    if(!res.ok) throw new Error(res.error||res.code);
+    CHECK.records=res.records; drawCheck();
+  }).catch(function(e){if(date===CHECK.date) out.innerHTML=checkHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e));});
+}
+function checkHead(){
+  return '<div class="pick"><button onclick="dayShift(-1)" aria-label="วันก่อน">‹</button>'+
+    '<input type="date" id="cday" value="'+CHECK.date+'" style="flex:1;font-size:16px;padding:7px;border:1px solid #d1d5db;border-radius:8px;background:#fff">'+
+    '<button onclick="dayShift(1)" aria-label="วันถัดไป">›</button></div>';
+}
+function visible(){
+  return (CHECK.records||[]).filter(function(r){
+    if(CHECK.truck&&truckNo(r.truck)!==CHECK.truck) return false;
+    if(CHECK.filter==='problem') return hasRed(r)&&!r.checkedBy;
+    if(CHECK.filter==='unchecked') return !r.checkedBy;
+    return true;
+  });
+}
+function drawCheck(){
+  var out=document.getElementById('out');
+  if(CHECK.open){drawDetail();return;}
+  var h=checkHead();
+  if(!CHECK.records){out.innerHTML=h+'<p class="muted">กำลังโหลด...</p>';bindDay();return;}
+  var all=CHECK.records.filter(function(r){return !CHECK.truck||truckNo(r.truck)===CHECK.truck;});
+  var nP=all.filter(function(r){return hasRed(r)&&!r.checkedBy;}).length, nU=all.filter(function(r){return !r.checkedBy;}).length;
+  var trucks=[];CHECK.records.forEach(function(r){var t=truckNo(r.truck);if(trucks.indexOf(t)<0)trucks.push(t);});
+  trucks.sort(function(a,b){return truckNum(a)-truckNum(b);});
+  h+='<div class="pick"><select id="ctruck"><option value="">ทุกคัน</option>'+trucks.map(function(t){return '<option'+(t===CHECK.truck?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></div>';
+  h+='<div class="chips">'+
+    chip('problem','มีปัญหา '+nP,nP?'#b91c1c':null)+chip('unchecked','ยังไม่ตรวจ '+nU)+chip('all','ทั้งหมด '+all.length)+'</div>';
+  var list=visible();
+  if(!list.length) h+='<div class="card muted" style="font-size:15px">'+(CHECK.filter==='problem'?'ไม่มีรายการที่มีปัญหา 👍':'ไม่มีรายการ')+'</div>';
+  list.forEach(function(r){
+    var K=KIND[r.kind], i=CHECK.records.indexOf(r);
+    h+='<button class="rec'+(r.checkedBy?' done':'')+'" data-i="'+i+'"><div class="row"><b style="color:'+K.c+'">'+K.t+' · '+esc(truckNo(r.truck))+'</b><span class="muted">'+hm(r.time)+'</span></div>'+
+      '<div class="line">'+esc(summary(r))+'</div>';
+    var ids=Object.keys(r.photoIds||{});
+    if(ids.length) h+='<div class="thumbs">'+ids.map(function(f){return '<img loading="lazy" alt="" src="'+thumb(r.photoIds[f],160)+'">';}).join('')+'</div>';
+    if(r.flags.length) h+='<div class="flags">'+r.flags.map(flagHtml).join('')+'</div>';
+    h+='<div class="st">'+(r.checkedBy?'<span class="up">✓ ตรวจแล้ว โดย '+esc(r.checkedBy)+' · '+hm(r.checkedAt)+'</span>':'ยังไม่ตรวจ')+(r.note?' · 📝 '+esc(r.note):'')+'</div></button>';
+  });
+  out.innerHTML=h;
+  bindDay();
+  var ts=document.getElementById('ctruck'); if(ts) ts.onchange=function(){CHECK.truck=ts.value;drawCheck();};
+  Array.prototype.forEach.call(out.querySelectorAll('.chip'),function(b){b.onclick=function(){CHECK.filter=b.getAttribute('data-f');drawCheck();};});
+  Array.prototype.forEach.call(out.querySelectorAll('.rec'),function(b){b.onclick=function(){CHECK.open=CHECK.records[+b.getAttribute('data-i')];drawCheck();window.scrollTo(0,0);};});
+}
+function bindDay(){var d=document.getElementById('cday');if(d) d.onchange=function(){if(d.value){CHECK.date=d.value;loadDay();}};}
+function truckNum(n){var m=String(n).match(/(\d+)/);return m?+m[1]:9999;}
+function chip(f,text,color){
+  var on=CHECK.filter===f;
+  return '<button class="chip'+(on?' on':'')+'" data-f="'+f+'"'+(on&&color?' style="border-color:'+color+';color:'+color+';background:#fef2f2"':'')+'>'+text+'</button>';
+}
+function flagHtml(f){return '<span class="flag '+f.level+'">'+esc(f.text)+'</span>';}
+function summary(r){
+  var p=[];
+  if(r.kind==='fuel'){p.push(r.place||'-');p.push(nz(r.liters,0)+' ลิตร');p.push(nz(r.amount,2)+' บาท');if(r.billNo)p.push('บิล '+r.billNo);}
+  else{if(r.kind==='unload')p.push(r.place||'-');p.push(r.type||'-');p.push(nz(r.weight,0)+' กก.');}
+  p.push('ไมล์ '+nz(r.mileage,0));
+  return p.join(' · ');
+}
+
+// ----- Detail / edit -----
+function drawDetail(){
+  var r=CHECK.open, K=KIND[r.kind], out=document.getElementById('out');
+  var fields=(ME.editable[r.kind]||[]);
+  var h='<div class="dhead" style="background:'+K.c+'"><button id="dback" aria-label="กลับ">‹</button><div><b>'+K.t+' · '+esc(truckNo(r.truck))+'</b>'+
+    '<div class="dsub">'+dayLabel(CHECK.date)+' '+hm(r.time)+' · '+esc(r.truck)+'</div></div></div>';
+  if(r.flags.length) h+='<div class="card" style="padding:10px 12px">'+r.flags.map(flagHtml).join(' ')+
+    (r.pickup?'<div class="detail">ต้นทาง: '+esc(r.pickup.type)+' · '+nz(r.pickup.weight,0)+' กก. (รับ '+hm(r.pickup.time)+')</div>':'')+'</div>';
+  else if(r.pickup) h+='<div class="card detail">ต้นทาง: '+esc(r.pickup.type)+' · '+nz(r.pickup.weight,0)+' กก. (รับ '+hm(r.pickup.time)+')</div>';
+  var ph=Object.keys(r.photos||{}).filter(function(f){return r.photos[f];});
+  h+='<div class="card"><h2>รูป</h2><div class="pgrid">';
+  ph.forEach(function(f){
+    var id=(r.photoIds||{})[f];
+    h+=id?'<a href="'+thumb(id,2000)+'" target="_blank" rel="noopener" class="ph"><img alt="'+esc(PHOTO_LABEL[f]||f)+'" src="'+thumb(id,800)+'"><span>'+esc(PHOTO_LABEL[f]||f)+'</span></a>'
+      :'<div class="ph none"><span>'+esc(PHOTO_LABEL[f]||f)+'<br>หารูปไม่เจอ</span></div>';
+  });
+  if(!ph.length) h+='<div class="muted">ไม่มีรูป</div>';
+  h+='</div><div class="muted" style="margin-top:6px">แตะรูปเพื่อเปิดเต็มจอแล้วซูมได้</div></div>';
+  h+='<div class="card form">';
+  fields.forEach(function(f){
+    var v=r[f];
+    h+='<label><span>'+FIELD_LABEL[f]+'</span>';
+    if(f==='type'||f==='place'){
+      var list=f==='type'?ME.lists.stoneTypes:(r.kind==='fuel'?ME.lists.oilStations:ME.lists.plants);
+      var opts=list.slice(); if(v&&opts.indexOf(v)<0) opts.unshift(v);
+      h+='<select data-f="'+f+'">'+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>';
+    } else {
+      h+='<input data-f="'+f+'" '+(f==='billNo'?'':'inputmode="decimal" ')+'value="'+esc(v===null||v===undefined?'':(f==='billNo'?v:fmt(v,f==='amount'||f==='liters'?2:0).replace(/\.00$/,'')))+'">';
+    }
+    h+='<small class="was"></small></label>';
+  });
+  h+='<label><span>หมายเหตุ (ถ้ามี)</span><input data-f="note" value="'+esc(r.note||'')+'"><small class="was"></small></label></div>';
+  h+='<div class="acts"><button id="bsave" class="b2" disabled>บันทึกการแก้ไข</button>'+
+    (r.checkedBy?'<button id="bcheck" class="b1 off">ยกเลิกการตรวจ</button>':'<button id="bcheck" class="b1">ตรวจแล้ว ✓</button>')+'</div>';
+  if(r.checkedBy) h+='<p class="up" style="text-align:center">✓ ตรวจแล้ว โดย '+esc(r.checkedBy)+' · '+hm(r.checkedAt)+'</p>';
+  h+='<p class="muted">ทุกการแก้ไขบันทึกค่าเดิม ค่าใหม่ ผู้แก้ และเวลา ไว้ในแท็บ EditLog ของชีท · แก้แล้วต้องกดตรวจใหม่</p>';
+  out.innerHTML=h;
+
+  var inputs=out.querySelectorAll('[data-f]');
+  function changes(){
+    var c={},n=0;
+    Array.prototype.forEach.call(inputs,function(el){
+      var f=el.getAttribute('data-f'); if(f==='note') return;
+      var orig=r[f], val=el.value.trim();
+      var same=el.tagName==='SELECT'||f==='billNo'?val===String(orig||''):parseFloat(val.replace(/,/g,''))===orig;
+      el.classList.toggle('chg',!same);
+      el.parentNode.querySelector('.was').textContent=same?'':'เดิม '+(orig===null||orig===undefined?'-':(typeof orig==='number'?fmt(orig,f==='amount'?2:0):orig));
+      if(!same){c[f]=val;n++;}
+    });
+    var note=out.querySelector('[data-f="note"]');
+    var noteChg=note.value.trim()!==(r.note||'');
+    note.classList.toggle('chg',noteChg);
+    return {c:c,n:n,note:note.value.trim(),any:n>0||noteChg};
+  }
+  Array.prototype.forEach.call(inputs,function(el){el.oninput=el.onchange=function(){document.getElementById('bsave').disabled=!changes().any;};});
+  document.getElementById('dback').onclick=function(){
+    if(changes().any&&!confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ออกโดยไม่บันทึก?')) return;
+    CHECK.open=null; drawCheck();
+  };
+  document.getElementById('bsave').onclick=function(){
+    var ch=changes(); if(!ch.any) return;
+    busy(true);
+    api({action:'admin.edit',kind:r.kind,id:r.id,changes:ch.c,note:ch.note}).then(function(res){
+      if(!res.ok){alert('บันทึกไม่สำเร็จ: '+(res.error||res.code));busy(false);return;}
+      refreshOpen(r,'บันทึกแล้ว');
+    }).catch(netErr);
+  };
+  document.getElementById('bcheck').onclick=function(){
+    if(changes().any){alert('กด "บันทึกการแก้ไข" ก่อน แล้วค่อยกดตรวจแล้ว');return;}
+    busy(true);
+    api({action:'admin.check',kind:r.kind,id:r.id,checked:!r.checkedBy}).then(function(res){
+      if(!res.ok){alert('ไม่สำเร็จ: '+(res.error||res.code));busy(false);return;}
+      r.checkedBy=res.record.checkedBy; r.checkedAt=res.record.checkedAt;
+      CHECK.open=r.checkedBy?null:r; drawCheck(); toast(r.checkedBy?'ตรวจแล้ว ✓':'ยกเลิกการตรวจแล้ว');
+    }).catch(netErr);
+  };
+}
+function busy(on){['bsave','bcheck'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=on;});}
+function netErr(){busy(false);alert('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');}
+// reload the day so flags are recalculated, then reopen the same record
+function refreshOpen(r,msg){
+  var id=r.id,kind=r.kind,date=CHECK.date;
+  api({action:'admin.records',date:date}).then(function(res){
+    if(!res.ok) throw new Error(res.error);
+    CHECK.records=res.records;
+    CHECK.open=res.records.filter(function(x){return x.id===id&&x.kind===kind;})[0]||null;
+    drawCheck(); toast(msg);
+  }).catch(netErr);
+}
+var toastT;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none';},2500);}
+
+function init(){
+  var q=new URLSearchParams(location.search).get('r'), st=null;
+  try{st=localStorage.getItem('td_rkey');}catch(e){}
+  RKEY=q||st||'';
+  var out=document.getElementById('out');
+  if(!RKEY){out.innerHTML=errBox('ลิงก์ไม่ถูกต้อง');return;}
+  try{localStorage.setItem('td_rkey',RKEY);}catch(e){}
+  var now=new Date(), ms=document.getElementById('m'), ys=document.getElementById('y');
+  MONTHS.forEach(function(n,i){ms.add(new Option(n,i+1));});
+  var cy=now.getFullYear()+543;
+  for(var y=cy-3;y<=cy;y++) ys.add(new Option(y,y));
+  ms.value=now.getMonth()+1; ys.value=cy;
+  ms.onchange=load; ys.onchange=load;
+  CHECK.date=bkkToday();
+  api({action:'admin.init'}).then(function(res){
+    if(!res.ok){out.innerHTML=errBox(res.code==='BAD_KEY'?'ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่':(res.error||res.code));return;}
+    ME=res; document.getElementById('who').textContent='ผู้ตรวจ: '+res.reviewer.name;
+    setView(['fuel','plant','check'].indexOf(VIEW)>=0?VIEW:'tons');
+    load();
+  }).catch(function(){out.innerHTML=errBox('เชื่อมต่อไม่ได้ ลองรีเฟรชอีกครั้ง');});
+}
+init();
+</script>
+</body></html>
