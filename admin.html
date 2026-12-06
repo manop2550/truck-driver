@@ -98,6 +98,9 @@
   .fdot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:4px}
   .fdot.red{background:#dc2626}.fdot.yellow{background:#f59e0b}
   @media (min-width:700px){.wrap{max-width:900px}.lrow{grid-template-columns:90px minmax(0,1fr) 80px}}
+  .stamp{font-size:12px;color:#6b7280;margin:-4px 0 10px;min-height:16px}
+  .stamp.fail{color:#b45309}
+  .clear{display:block;margin:24px auto 8px;font-size:13px;color:#6b7280;background:none;border:0;text-decoration:underline}
   #toast{display:none;position:fixed;left:16px;right:16px;bottom:24px;background:#111827;color:#fff;padding:14px;border-radius:12px;text-align:center;font-size:15px;z-index:9}
 </style></head>
 <body><div class="wrap">
@@ -113,7 +116,9 @@
     <button id="t-plant" onclick="setView('plant')">โรงงาน</button>
     <button id="t-check" onclick="setView('check')">ตรวจข้อมูล</button>
   </div>
+  <div class="stamp" id="stamp"></div>
   <div id="out"><p class="muted">กำลังโหลด...</p></div>
+  <button class="clear" onclick="clearPhone()">ล้างข้อมูลในเครื่อง</button>
 </div>
 <div id="toast"></div>
 <script src="config.js"></script>
@@ -284,12 +289,65 @@ function renderFuel(d){
 }
 
 // ===== TruckDriver admin page (GitHub Pages) =====
-var CFG=window.TRUCK_CONFIG, RKEY='', ME=null, CACHE={};
+var CFG=window.TRUCK_CONFIG, RKEY='', ME=null;
 var CHECK={date:null, truck:'', filter:'problem', records:null, open:null};
 var LIST=null, FROM='check';
 var KIND={pickup:{t:'รับสินค้า',c:'#1d4ed8'},unload:{t:'ลงของ',c:'#15803d'},fuel:{t:'เติมน้ำมัน',c:'#c2410c'}};
 var FIELD_LABEL={type:'ชนิดสินค้า',place:'ปลายทาง / ปั๊ม',weight:'น้ำหนัก (กก.)',mileage:'เลขไมล์',liters:'ลิตร',amount:'จำนวนเงิน (บาท)',billNo:'เลขที่บิล'};
 var PHOTO_LABEL={bill:'บิล',product:'สินค้า',tarp:'ผ้าใบ',p1:'รูป 1',p2:'รูป 2',p3:'รูป 3'};
+
+// ----- On-phone cache: show the last saved data at once, refresh in the background -----
+var STORE_KEY='td_cache_v1', STORE=null;
+var STORE_LIMIT={init:1, rep:12, day:30, list:40};
+function storeEmpty(){return {owner:RKEY, init:{}, rep:{}, day:{}, list:{}};}
+function storeLoad(){
+  try{STORE=JSON.parse(localStorage.getItem(STORE_KEY)||'null');}catch(e){STORE=null;}
+  if(!STORE||STORE.owner!==RKEY) STORE=storeEmpty();
+}
+function storeSave(){
+  // on quota trouble drop the least important buckets and retry
+  var order=['list','day','rep'];
+  for(var i=0;i<=order.length;i++){
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE));return;}catch(e){}
+    if(i<order.length) STORE[order[i]]={};
+  }
+}
+function storeGet(b,k){return STORE&&STORE[b]&&STORE[b][k]||null;}
+function storePut(b,k,v){
+  if(!STORE) return;
+  var t=Date.now(); STORE[b][k]={t:t,v:v};
+  var keys=Object.keys(STORE[b]).sort(function(x,y){return STORE[b][y].t-STORE[b][x].t;});
+  keys.slice(STORE_LIMIT[b]).forEach(function(x){delete STORE[b][x];});
+  storeSave(); return t;
+}
+// save a locally changed copy without moving its 'updated' time
+function storeKeep(b,k,v){var c=storeGet(b,k); if(!c) return; c.v=v; storeSave();}
+function storeClear(){try{localStorage.removeItem(STORE_KEY);}catch(e){} STORE=storeEmpty();}
+function clearPhone(){
+  if(!confirm('ล้างข้อมูลที่เก็บไว้ในเครื่องนี้? (ลิงก์ยังใช้งานได้ตามเดิม)')) return;
+  storeClear(); location.reload();
+}
+function badKey(){
+  storeClear(); try{localStorage.removeItem('td_rkey');}catch(e){}
+  LIST=null; CHECK.open=null;
+  document.getElementById('stamp').textContent='';
+  document.getElementById('out').innerHTML=errBox('ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่');
+}
+function stampTime(t){
+  var d=new Date(t), now=new Date();
+  var tm=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
+  return d.toDateString()===now.toDateString()?tm:d.toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'})+' '+tm;
+}
+// state: 'loading' | 'ok' | 'fail'
+function setStamp(t,state){
+  var el=document.getElementById('stamp'); if(!el) return;
+  var txt='';
+  if(state==='loading') txt=t?'ข้อมูลเมื่อ '+stampTime(t)+' · กำลังอัปเดต…':'';
+  else if(state==='ok') txt='อัปเดตล่าสุด '+stampTime(t);
+  else txt=t?'⚠ อัปเดตไม่ได้ · แสดงข้อมูลเมื่อ '+stampTime(t):'';
+  el.textContent=txt; el.className='stamp'+(state==='fail'?' fail':'');
+}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 
 function api(body){
   body.rkey=RKEY;
@@ -310,19 +368,32 @@ function setView(v){
   VIEW=v; try{localStorage.setItem('truckView',v);}catch(e){}
   ['tons','fuel','plant','check'].forEach(function(k){document.getElementById('t-'+k).className=k===v?'on':'';});
   document.getElementById('monthpick').style.display=v==='check'?'none':'';
-  if(v==='check'&&!CHECK.records) loadDay(); else draw();
+  if(v==='check'&&!CHECK.records) loadDay(); else { draw(); restamp(); }
+}
+function restamp(){
+  if(VIEW==='check'){var d=storeGet('day',CHECK.date);setStamp(d&&d.t,d?'ok':'loading');return;}
+  var c=storeGet('rep',document.getElementById('m').value+'/'+document.getElementById('y').value);
+  setStamp(c&&c.t,c?'ok':'loading');
 }
 function load(){
   LIST=null; CHECK.open=null;
   var m=+document.getElementById('m').value, y=+document.getElementById('y').value;
-  var out=document.getElementById('out'), key=m+'/'+y;
-  if(CACHE[key]){DATA=CACHE[key];draw();}
-  else if(VIEW!=='check') out.innerHTML='<p class="muted">กำลังโหลด...</p>';
+  var out=document.getElementById('out'), key=m+'/'+y, c=storeGet('rep',key);
+  var isCur=function(){return +document.getElementById('m').value===m&&+document.getElementById('y').value===y;};
+  DATA=c?c.v:null;
+  if(VIEW!=='check'){ if(c) draw(); else out.innerHTML='<p class="muted">กำลังโหลด...</p>'; setStamp(c&&c.t,'loading'); }
   api({action:'admin.report',month:m,year:y-543}).then(function(res){
+    if(res.code==='BAD_KEY'){badKey();return;}
     if(!res.ok) throw new Error(res.error||res.code);
-    CACHE[key]=res.data;
-    if(+document.getElementById('m').value===m&&+document.getElementById('y').value===y){DATA=res.data;draw();}
-  }).catch(function(e){if(VIEW!=='check'&&!CACHE[key]) out.innerHTML=errBox('โหลดไม่สำเร็จ: '+(e.message||e));});
+    var t=storePut('rep',key,res.data);
+    if(!isCur()) return;
+    var changed=!DATA||!same(DATA,res.data);
+    DATA=res.data;
+    if(VIEW!=='check'&&!LIST){ if(changed) draw(); setStamp(t,'ok'); }
+  }).catch(function(e){
+    if(!isCur()||VIEW==='check'||LIST) return;
+    if(c) setStamp(c.t,'fail'); else out.innerHTML=errBox('โหลดไม่สำเร็จ: '+(e.message||e));
+  });
 }
 function shift(n){
   var ms=document.getElementById('m'), ys=document.getElementById('y');
@@ -343,14 +414,25 @@ function thumb(id,w){return 'https://drive.google.com/thumbnail?id='+encodeURICo
 
 function loadDay(){
   var out=document.getElementById('out');
-  CHECK.records=null; CHECK.open=null;
-  out.innerHTML=checkHead()+'<p class="muted">กำลังโหลดรายการ '+dayLabel(CHECK.date)+'... (ครั้งแรกของแต่ละวันอาจใช้เวลาสักครู่)</p>';
-  var date=CHECK.date;
+  var date=CHECK.date, c=storeGet('day',date);
+  CHECK.open=null; CHECK.records=c?c.v:null;
+  if(c) drawCheck();
+  else { out.innerHTML=checkHead()+'<p class="muted">กำลังโหลดรายการ '+dayLabel(date)+'... (ครั้งแรกของแต่ละวันอาจใช้เวลาสักครู่)</p>'; bindDay(); }
+  setStamp(c&&c.t,'loading');
   api({action:'admin.records',date:date}).then(function(res){
-    if(date!==CHECK.date) return;
+    if(res.code==='BAD_KEY'){badKey();return;}
     if(!res.ok) throw new Error(res.error||res.code);
-    CHECK.records=res.records; drawCheck();
-  }).catch(function(e){if(date===CHECK.date) out.innerHTML=checkHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e));});
+    var t=storePut('day',date,res.records);
+    if(date!==CHECK.date||VIEW!=='check') return;
+    var changed=!CHECK.records||!same(CHECK.records,res.records);
+    CHECK.records=res.records;
+    // keep an open record screen as it is; the new list shows on back
+    if(changed&&!CHECK.open) drawCheck();
+    setStamp(t,'ok');
+  }).catch(function(e){
+    if(date!==CHECK.date||VIEW!=='check') return;
+    if(c) setStamp(c.t,'fail'); else { out.innerHTML=checkHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e)); bindDay(); }
+  });
 }
 function checkHead(){
   return '<div class="pick"><button onclick="dayShift(-1)" aria-label="วันก่อน">‹</button>'+
@@ -482,6 +564,8 @@ function drawDetail(){
     api({action:'admin.check',kind:r.kind,id:r.id,checked:!r.checkedBy}).then(function(res){
       if(!res.ok){alert('ไม่สำเร็จ: '+(res.error||res.code));busy(false);return;}
       r.checkedBy=res.record.checkedBy; r.checkedAt=res.record.checkedAt;
+      if(FROM==='list'&&LIST&&LIST.data) storeKeep('list',listKey(LIST),LIST.data);
+      else if(CHECK.records) storeKeep('day',CHECK.date,CHECK.records);
       CHECK.open=r.checkedBy?null:r; if(CHECK.open) drawDetail(); else backTo(); toast(r.checkedBy?'ตรวจแล้ว ✓':'ยกเลิกการตรวจแล้ว');
     }).catch(netErr);
   };
@@ -501,6 +585,7 @@ function refreshOpen(r,msg){
   var id=r.id,kind=r.kind,date=CHECK.date;
   api({action:'admin.records',date:date}).then(function(res){
     if(!res.ok) throw new Error(res.error);
+    setStamp(storePut('day',date,res.records),'ok');
     CHECK.records=res.records;
     CHECK.open=res.records.filter(function(x){return x.id===id&&x.kind===kind;})[0]||null;
     drawCheck(); toast(msg);
@@ -526,16 +611,29 @@ function sourcesHtml(d){
 function openList(go){
   var p=go.split('|');
   LIST={view:p[0],key:p[1]||'',key2:p[2]||'',m:+document.getElementById('m').value,y:+document.getElementById('y').value,data:null};
+  var L=LIST, c=storeGet('list',listKey(L));
+  if(c) L.data=c.v;
   CHECK.open=null; FROM='list'; drawList(); window.scrollTo(0,0);
-  fetchList().then(function(){drawList();}).catch(function(e){
-    if(LIST) document.getElementById('out').innerHTML=listHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e));
+  setStamp(c&&c.t,'loading');
+  var old=L.data;
+  fetchList().then(function(changed){
+    if(LIST!==L) return;
+    if(!CHECK.open&&(changed||!old)) drawList();
+  }).catch(function(e){
+    if(LIST!==L) return;
+    if(c) setStamp(c.t,'fail'); else document.getElementById('out').innerHTML=listHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e));
   });
 }
+function listKey(L){return [L.view,L.key,L.key2,L.m,L.y].join('|');}
 function fetchList(){
   var L=LIST;
   return api({action:'admin.list',month:L.m,year:L.y-543,view:L.view,key:L.key,key2:L.key2}).then(function(res){
+    if(res.code==='BAD_KEY'){badKey();throw new Error('BAD_KEY');}
     if(!res.ok) throw new Error(res.error||res.code);
-    if(LIST===L) L.data=res;
+    var t=storePut('list',listKey(L),res);
+    var changed=!L.data||!same(L.data,res);
+    if(LIST===L){L.data=res;setStamp(t,'ok');}
+    return changed;
   });
 }
 function plantName(key){
@@ -588,7 +686,7 @@ function drawList(){
     b.onclick=function(){FROM='list';CHECK.open=L.data.records[+b.getAttribute('data-i')];drawDetail();window.scrollTo(0,0);};
   });
 }
-function bindBack(){var b=document.getElementById('lback');if(b) b.onclick=function(){LIST=null;draw();window.scrollTo(0,0);};}
+function bindBack(){var b=document.getElementById('lback');if(b) b.onclick=function(){LIST=null;draw();restamp();window.scrollTo(0,0);};}
 
 var toastT;
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none';},2500);}
@@ -612,12 +710,20 @@ function init(){
     var el=e.target.closest('[data-go]'); if(!el) return;
     e.stopPropagation(); openList(el.getAttribute('data-go'));
   });
-  api({action:'admin.init'}).then(function(res){
-    if(!res.ok){out.innerHTML=errBox(res.code==='BAD_KEY'?'ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่':(res.error||res.code));return;}
+  storeLoad();
+  var started=false;
+  function start(res){
     ME=res; document.getElementById('who').textContent='ผู้ตรวจ: '+res.reviewer.name;
+    if(started) return; started=true;
     setView(['fuel','plant','check'].indexOf(VIEW)>=0?VIEW:'tons');
     load();
-  }).catch(function(){out.innerHTML=errBox('เชื่อมต่อไม่ได้ ลองรีเฟรชอีกครั้ง');});
+  }
+  var ci=storeGet('init','me'); if(ci) start(ci.v);
+  api({action:'admin.init'}).then(function(res){
+    if(res.code==='BAD_KEY'){badKey();return;}
+    if(!res.ok){if(!started) out.innerHTML=errBox(res.error||res.code);return;}
+    storePut('init','me',res); start(res);
+  }).catch(function(){if(!started) out.innerHTML=errBox('เชื่อมต่อไม่ได้ ลองรีเฟรชอีกครั้ง');});
 }
 init();
 </script>
