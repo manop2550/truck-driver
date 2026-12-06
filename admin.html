@@ -83,6 +83,21 @@
   .b1{border:0;background:#15803d;color:#fff}.b1.off{background:#fff;color:#b91c1c;border:1px solid #b91c1c}
   .b2{border:2px solid #d97706;background:#fff;color:#92400e}
   button:disabled{opacity:.45}
+  .go{cursor:pointer}
+  .go>.row>b::after{content:' ›';color:#9ca3af;font-weight:400}
+  .golink{font:inherit;font-size:12.5px;color:#374151;background:#f3f4f6;border:0;border-radius:6px;padding:4px 8px;margin:3px 2px 0 0;min-height:32px}
+  .lhead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .lhead button{width:44px;height:44px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:22px}
+  .lhead b{font-size:17px}
+  .lrow{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:0;border-top:1px solid #f0f1f3;padding:10px 4px}
+  .lrow:first-child{border-top:0}
+  .lrow .dt{font-size:13px;color:#4b5563;line-height:1.3}
+  .lrow .m1{font-size:14.5px;font-weight:600}
+  .lrow .m2{font-size:12.5px;color:#6b7280}
+  .lrow img,.lrow .noimg{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#e5e7eb}
+  .fdot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:4px}
+  .fdot.red{background:#dc2626}.fdot.yellow{background:#f59e0b}
+  @media (min-width:700px){.wrap{max-width:900px}.lrow{grid-template-columns:90px minmax(0,1fr) 80px}}
   #toast{display:none;position:fixed;left:16px;right:16px;bottom:24px;background:#111827;color:#fff;padding:14px;border-radius:12px;text-align:center;font-size:15px;z-index:9}
 </style></head>
 <body><div class="wrap">
@@ -155,7 +170,7 @@ function kpiHtml(d){
 }
 function truckHtml(t,d,scale){
   var w=scale?t.tons/scale*100:0, pw=scale?t.prevTons/scale*100:0, mk=scale?Math.min(100,t.pace/scale*100):0;
-  var h='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+fmt(t.tons,1)+'</b> ตัน '+chg(t.change)+'</span></div>'+
+  var h='<div class="item go" data-go="tons.truck|'+esc(t.name)+'"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+fmt(t.tons,1)+'</b> ตัน '+chg(t.change)+'</span></div>'+
     '<div class="tw"><div class="track"><div class="bar" style="width:'+w+'%">';
   t.parts.forEach(function(p){
     h+='<div class="seg" style="width:'+p.pct+'%;background:'+colorOf(p.type,d.types)+'">'+(p.pct>=15&&w>25?fmt(p.pct,0)+'%':'')+'</div>';
@@ -176,7 +191,7 @@ function renderTons(d){
   if(!d.trucks.length) return '<div class="card">ไม่พบข้อมูลเดือน '+MONTHS[d.month-1]+' '+(d.year+543)+'</div>';
   var scale=d.target;
   d.trucks.forEach(function(t){scale=Math.max(scale,t.tons,t.prevTons);});
-  var h=kpiHtml(d);
+  var h=kpiHtml(d)+sourcesHtml(d);
   h+='<div class="card"><h2>รถแต่ละคัน</h2><div class="legend">'+
     d.types.map(function(t){return '<span><span class="dot" style="background:'+colorOf(t,d.types)+'"></span>'+esc(t)+'</span>';}).join('')+
     '<span><span class="dot" style="background:#cbd5e1"></span>ช่วงเดียวกันเดือนก่อน</span>'+
@@ -187,17 +202,17 @@ function renderTons(d){
     h+='<div class="card"><h2>สัดส่วนชนิดหิน รวมทุกคัน</h2><div class="track"><div class="bar" style="width:100%">'+
       d.overall.map(function(p){return '<div class="seg" style="width:'+p.pct+'%;background:'+colorOf(p.type,d.types)+'">'+(p.pct>=12?fmt(p.pct,0)+'%':'')+'</div>';}).join('')+
       '</div></div><div class="detail">'+d.overall.map(function(p){
-        return '<span class="dot" style="background:'+colorOf(p.type,d.types)+'"></span>'+esc(p.type)+' '+fmt(p.tons,1)+' ตัน ('+fmt(p.pct,1)+'%)';
-      }).join(' &nbsp; ')+'</div></div>';
+        return '<button class="golink" data-go="tons.type|'+esc(p.type)+'"><span class="dot" style="background:'+colorOf(p.type,d.types)+'"></span>'+esc(p.type)+' '+fmt(p.tons,1)+' ตัน ('+fmt(p.pct,1)+'%) ›</button>';
+      }).join(' ')+'</div></div>';
   }
   if(d.skipped) h+='<p class="muted">ข้ามแถวน้ำหนักต่ำผิดปกติ (แถวทดสอบ) '+d.skipped+' แถว</p>';
   return h;
 }
 
 // ----- Plant view -----
-function stack(parts,order,keyName,thin){
+function stack(parts,order,keyName,thin,go){
   return '<div class="track'+(thin?' thin':'')+'"><div class="bar" style="width:100%">'+parts.map(function(p){
-    return '<div class="seg" style="width:'+p.pct+'%;background:'+plantColor(p[keyName],order)+'">'+(!thin&&p.pct>=12?fmt(p.pct,0)+'%':'')+'</div>';
+    return '<div class="seg"'+(go?' data-go="'+go+'|'+esc(p[keyName])+'"':'')+' style="width:'+p.pct+'%;background:'+plantColor(p[keyName],order)+'">'+(!thin&&p.pct>=12?fmt(p.pct,0)+'%':'')+'</div>';
   }).join('')+'</div></div>';
 }
 function renderPlant(d){
@@ -218,15 +233,15 @@ function renderPlant(d){
   h+='<div class="card"><h2>แต่ละโรงงาน</h2>';
   p.plants.forEach(function(x){
     if(!x.tons&&!x.prevTons) return;
-    h+='<div class="item"><div class="row"><b><span class="dot" style="background:'+plantColor(x.key,p.order)+'"></span>'+esc(x.name)+'</b>'+
+    h+='<div class="item go" data-go="plant.plant|'+esc(x.key)+'"><div class="row"><b><span class="dot" style="background:'+plantColor(x.key,p.order)+'"></span>'+esc(x.name)+'</b>'+
       '<span><b>'+fmt(x.pct,0)+'%</b> '+pts(x.deltaPts)+'</span></div>'+
       '<div class="detail">'+fmt(x.tons,1)+' ตัน · '+x.trips+' เที่ยว · เดือนก่อน '+fmt(x.prevPct,0)+'% ('+fmt(x.prevTons,1)+' ตัน)'+
       (!x.tons?' <span class="warn">ยังไม่มีลงเดือนนี้</span>':'')+'</div></div>';
   });
   h+='</div><div class="card"><h2>รถแต่ละคันไปลงที่ไหน</h2>';
   p.trucks.forEach(function(t){
-    h+='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span>'+fmt(t.tons,1)+' ตัน · '+t.trips+' เที่ยว</span></div>'+
-      stack(t.parts,p.order,'key',false)+'<div class="detail">'+t.parts.map(function(x){
+    h+='<div class="item go" data-go="plant.truck|'+esc(t.name)+'"><div class="row"><b>'+esc(t.name)+'</b><span>'+fmt(t.tons,1)+' ตัน · '+t.trips+' เที่ยว</span></div>'+
+      stack(t.parts,p.order,'key',false,'plant.truck|'+esc(t.name))+'<div class="detail">'+t.parts.map(function(x){
         var nm=p.plants.filter(function(y){return y.key===x.key;})[0];
         return '<span class="dot" style="background:'+plantColor(x.key,p.order)+'"></span>'+esc(nm?nm.name:x.key)+' '+fmt(x.pct,0)+'%';
       }).join(' &nbsp; ')+'</div></div>';
@@ -257,7 +272,7 @@ function renderFuel(d){
   f.trucks.forEach(function(t){
     var w=max&&t.lPerTon?t.lPerTon/max*100:0, mk=max&&t.histLPerTon?t.histLPerTon/max*100:-1;
     var bad=t.lPerTonChange!==null&&t.lPerTonChange>10;
-    h+='<div class="item"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+nz(t.lPerTon,2)+'</b> ลิตร/ตัน '+chg(t.lPerTonChange,true)+'</span></div>'+
+    h+='<div class="item go" data-go="fuel.truck|'+esc(t.name)+'"><div class="row"><b>'+esc(t.name)+'</b><span><b>'+nz(t.lPerTon,2)+'</b> ลิตร/ตัน '+chg(t.lPerTonChange,true)+'</span></div>'+
       '<div class="tw"><div class="track"><div class="bar" style="width:'+w+'%;background:'+(bad?'#dc2626':'#0891b2')+'"></div></div>'+
       (mk>=0?'<div class="mark" style="left:'+mk+'%;height:30px"></div>':'')+'</div>'+
       '<div class="detail">'+fmt(t.liters,0)+' ลิตร · '+fmt(t.baht,0)+' บาท · เติม '+t.fills+' ครั้ง · วิ่ง '+fmt(t.tons,1)+' ตัน'+
@@ -271,6 +286,7 @@ function renderFuel(d){
 // ===== TruckDriver admin page (GitHub Pages) =====
 var CFG=window.TRUCK_CONFIG, RKEY='', ME=null, CACHE={};
 var CHECK={date:null, truck:'', filter:'problem', records:null, open:null};
+var LIST=null, FROM='check';
 var KIND={pickup:{t:'รับสินค้า',c:'#1d4ed8'},unload:{t:'ลงของ',c:'#15803d'},fuel:{t:'เติมน้ำมัน',c:'#c2410c'}};
 var FIELD_LABEL={type:'ชนิดสินค้า',place:'ปลายทาง / ปั๊ม',weight:'น้ำหนัก (กก.)',mileage:'เลขไมล์',liters:'ลิตร',amount:'จำนวนเงิน (บาท)',billNo:'เลขที่บิล'};
 var PHOTO_LABEL={bill:'บิล',product:'สินค้า',tarp:'ผ้าใบ',p1:'รูป 1',p2:'รูป 2',p3:'รูป 3'};
@@ -285,16 +301,19 @@ function errBox(msg){return '<div class="card err">'+esc(msg)+'</div>';}
 function draw(){
   var out=document.getElementById('out');
   if(VIEW==='check'){drawCheck();return;}
+  if(LIST){ if(CHECK.open) drawDetail(); else drawList(); return; }
   if(!DATA) return;
   out.innerHTML=VIEW==='fuel'?renderFuel(DATA):(VIEW==='plant'?renderPlant(DATA):renderTons(DATA));
 }
 function setView(v){
+  LIST=null; if(v!=='check') CHECK.open=null;
   VIEW=v; try{localStorage.setItem('truckView',v);}catch(e){}
   ['tons','fuel','plant','check'].forEach(function(k){document.getElementById('t-'+k).className=k===v?'on':'';});
   document.getElementById('monthpick').style.display=v==='check'?'none':'';
   if(v==='check'&&!CHECK.records) loadDay(); else draw();
 }
 function load(){
+  LIST=null; CHECK.open=null;
   var m=+document.getElementById('m').value, y=+document.getElementById('y').value;
   var out=document.getElementById('out'), key=m+'/'+y;
   if(CACHE[key]){DATA=CACHE[key];draw();}
@@ -373,7 +392,7 @@ function drawCheck(){
   bindDay();
   var ts=document.getElementById('ctruck'); if(ts) ts.onchange=function(){CHECK.truck=ts.value;drawCheck();};
   Array.prototype.forEach.call(out.querySelectorAll('.chip'),function(b){b.onclick=function(){CHECK.filter=b.getAttribute('data-f');drawCheck();};});
-  Array.prototype.forEach.call(out.querySelectorAll('.rec'),function(b){b.onclick=function(){CHECK.open=CHECK.records[+b.getAttribute('data-i')];drawCheck();window.scrollTo(0,0);};});
+  Array.prototype.forEach.call(out.querySelectorAll('.rec'),function(b){b.onclick=function(){FROM='check';CHECK.open=CHECK.records[+b.getAttribute('data-i')];drawCheck();window.scrollTo(0,0);};});
 }
 function bindDay(){var d=document.getElementById('cday');if(d) d.onchange=function(){if(d.value){CHECK.date=d.value;loadDay();}};}
 function truckNum(n){var m=String(n).match(/(\d+)/);return m?+m[1]:9999;}
@@ -395,7 +414,7 @@ function drawDetail(){
   var r=CHECK.open, K=KIND[r.kind], out=document.getElementById('out');
   var fields=(ME.editable[r.kind]||[]);
   var h='<div class="dhead" style="background:'+K.c+'"><button id="dback" aria-label="กลับ">‹</button><div><b>'+K.t+' · '+esc(truckNo(r.truck))+'</b>'+
-    '<div class="dsub">'+dayLabel(CHECK.date)+' '+hm(r.time)+' · '+esc(r.truck)+'</div></div></div>';
+    '<div class="dsub">'+dayLabel(bkkDay(r.time))+' '+hm(r.time)+' · '+esc(r.truck)+'</div></div></div>';
   if(r.flags.length) h+='<div class="card" style="padding:10px 12px">'+r.flags.map(flagHtml).join(' ')+
     (r.pickup?'<div class="detail">ต้นทาง: '+esc(r.pickup.type)+' · '+nz(r.pickup.weight,0)+' กก. (รับ '+hm(r.pickup.time)+')</div>':'')+'</div>';
   else if(r.pickup) h+='<div class="card detail">ต้นทาง: '+esc(r.pickup.type)+' · '+nz(r.pickup.weight,0)+' กก. (รับ '+hm(r.pickup.time)+')</div>';
@@ -447,7 +466,7 @@ function drawDetail(){
   Array.prototype.forEach.call(inputs,function(el){el.oninput=el.onchange=function(){document.getElementById('bsave').disabled=!changes().any;};});
   document.getElementById('dback').onclick=function(){
     if(changes().any&&!confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ออกโดยไม่บันทึก?')) return;
-    CHECK.open=null; drawCheck();
+    CHECK.open=null; backTo();
   };
   document.getElementById('bsave').onclick=function(){
     var ch=changes(); if(!ch.any) return;
@@ -463,7 +482,7 @@ function drawDetail(){
     api({action:'admin.check',kind:r.kind,id:r.id,checked:!r.checkedBy}).then(function(res){
       if(!res.ok){alert('ไม่สำเร็จ: '+(res.error||res.code));busy(false);return;}
       r.checkedBy=res.record.checkedBy; r.checkedAt=res.record.checkedAt;
-      CHECK.open=r.checkedBy?null:r; drawCheck(); toast(r.checkedBy?'ตรวจแล้ว ✓':'ยกเลิกการตรวจแล้ว');
+      CHECK.open=r.checkedBy?null:r; if(CHECK.open) drawDetail(); else backTo(); toast(r.checkedBy?'ตรวจแล้ว ✓':'ยกเลิกการตรวจแล้ว');
     }).catch(netErr);
   };
 }
@@ -471,6 +490,14 @@ function busy(on){['bsave','bcheck'].forEach(function(id){var b=document.getElem
 function netErr(){busy(false);alert('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');}
 // reload the day so flags are recalculated, then reopen the same record
 function refreshOpen(r,msg){
+  if(FROM==='list'&&LIST){
+    var id0=r.id,kind0=r.kind;
+    fetchList().then(function(){
+      CHECK.open=LIST.data.records.filter(function(x){return x.id===id0&&x.kind===kind0;})[0]||null;
+      draw(); toast(msg);
+    }).catch(netErr);
+    return;
+  }
   var id=r.id,kind=r.kind,date=CHECK.date;
   api({action:'admin.records',date:date}).then(function(res){
     if(!res.ok) throw new Error(res.error);
@@ -479,6 +506,90 @@ function refreshOpen(r,msg){
     drawCheck(); toast(msg);
   }).catch(netErr);
 }
+function bkkDay(iso){return new Date(new Date(iso).getTime()+7*3600e3).toISOString().slice(0,10);}
+function backTo(){window.scrollTo(0,0);if(FROM==='list'&&LIST) drawList(); else drawCheck();}
+
+// ----- Drill-down lists -----
+function sourcesHtml(d){
+  var s=d.sources||[];
+  if(!s.length) return '';
+  var max=0; s.forEach(function(x){max=Math.max(max,x.tons,x.prevTons);});
+  var h='<div class="card"><h2>แยกตามแหล่งวัตถุดิบ</h2>';
+  s.forEach(function(x){
+    var w=max?x.tons/max*100:0, pw=max?x.prevTons/max*100:0;
+    h+='<div class="item go" data-go="tons.source|'+esc(x.name)+'"><div class="row"><b>'+esc(x.name)+'</b><span><b>'+fmt(x.tons,1)+'</b> ตัน '+chg(x.prevTons?(x.tons-x.prevTons)/x.prevTons*100:null)+'</span></div>'+
+      '<div class="track thin"><div class="bar" style="width:'+w+'%;background:#0891b2"></div></div><div class="prev" style="width:'+pw+'%"></div>'+
+      '<div class="detail">'+x.trips+' เที่ยว · ก่อน '+fmt(x.prevTons,1)+' ตัน ('+x.prevTrips+' เที่ยว)</div></div>';
+  });
+  return h+'</div>';
+}
+function openList(go){
+  var p=go.split('|');
+  LIST={view:p[0],key:p[1]||'',key2:p[2]||'',m:+document.getElementById('m').value,y:+document.getElementById('y').value,data:null};
+  CHECK.open=null; FROM='list'; drawList(); window.scrollTo(0,0);
+  fetchList().then(function(){drawList();}).catch(function(e){
+    if(LIST) document.getElementById('out').innerHTML=listHead()+errBox('โหลดไม่สำเร็จ: '+(e.message||e));
+  });
+}
+function fetchList(){
+  var L=LIST;
+  return api({action:'admin.list',month:L.m,year:L.y-543,view:L.view,key:L.key,key2:L.key2}).then(function(res){
+    if(!res.ok) throw new Error(res.error||res.code);
+    if(LIST===L) L.data=res;
+  });
+}
+function plantName(key){
+  var p=DATA&&DATA.plant&&DATA.plant.plants.filter(function(x){return x.key===key;})[0];
+  return p?p.name:key;
+}
+function listTitle(){
+  var L=LIST;
+  if(L.view==='tons.truck') return 'รับสินค้า · '+L.key;
+  if(L.view==='tons.type') return 'รับสินค้า · '+L.key;
+  if(L.view==='tons.source') return 'รับสินค้า · '+L.key;
+  if(L.view==='fuel.truck') return 'เติมน้ำมัน · '+L.key;
+  if(L.view==='plant.plant') return 'ลงของ · '+plantName(L.key);
+  return 'ลงของ · '+L.key+(L.key2?' → '+plantName(L.key2):'');
+}
+function listHead(){
+  return '<div class="lhead"><button id="lback" aria-label="กลับ">‹</button><b>'+esc(listTitle())+'</b></div>';
+}
+function drawList(){
+  var out=document.getElementById('out'), L=LIST;
+  var h=listHead();
+  if(!L.data){h+='<p class="muted">กำลังโหลดรายการ...</p>';out.innerHTML=h;bindBack();return;}
+  var d=L.data, T=d.totals, per=d.period;
+  var label=d.full&&!d.usePrev?'ทั้งเดือน '+MONTHS[per.m-1]+' '+(per.y+543):'1–'+per.day+' '+MONTHS[per.m-1]+' '+(per.y+543);
+  h+='<div class="card"><div class="period">'+label+(d.usePrev?' (ช่วงเดียวกันเดือนก่อน เพราะเดือนนี้ยังไม่มี)':'')+'</div>';
+  if(L.view==='fuel.truck') h+='<div class="big">'+fmt(T.liters,0)+' <small>ลิตร · '+T.count+' ครั้ง · '+fmt(T.amount,0)+' บาท</small></div>';
+  else h+='<div class="big">'+fmt(T.kg/1000,1)+' <small>ตัน · '+T.count+' เที่ยว</small></div>';
+  h+='</div><div class="card" style="padding:4px 10px">';
+  if(!d.records.length) h+='<p class="muted">ไม่มีรายการ</p>';
+  var multi=L.view!=='tons.truck'&&L.view!=='fuel.truck'&&L.view!=='plant.truck';
+  d.records.forEach(function(r,i){
+    var dd=new Date(r.time), dt=dd.toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
+    var red=r.flags.some(function(f){return f.level==='red';}), yel=r.flags.length&&!red;
+    var m1,m2;
+    if(r.kind==='fuel'){
+      m1=fmt(r.liters||0,0)+' ลิตร · '+fmt(r.amount||0,0)+' บาท';
+      m2=(r.place||'-')+(r.liters&&r.amount?' · '+fmt(r.amount/r.liters,2)+' บ./ล.':'')+' · ไมล์ '+nz(r.mileage,0)+(r.km?' · วิ่ง '+fmt(r.km,0)+' กม.':'');
+    } else {
+      m1=(multi?truckNo(r.truck)+' · ':'')+(r.kind==='unload'?(r.place||'-')+' · ':'')+(r.type||'-')+' · '+nz(r.weight,0)+' กก.';
+      m2='ไมล์ '+nz(r.mileage,0)+(r.srcName&&L.view!=='tons.source'?' · '+r.srcName:'');
+    }
+    var img=r.photoIds&&r.photoIds.bill?'<img loading="lazy" alt="" src="'+thumb(r.photoIds.bill,200)+'">':'<span class="noimg"></span>';
+    h+='<button class="lrow" data-i="'+i+'"><span class="dt">'+dt+'<br>'+hm(r.time)+'</span><span><span class="m1">'+
+      (red?'<span class="fdot red"></span>':yel?'<span class="fdot yellow"></span>':'')+esc(m1)+'</span><br><span class="m2">'+esc(m2)+
+      (r.checkedBy?' · <span class="up">✓</span>':'')+'</span></span>'+img+'</button>';
+  });
+  h+='</div><p class="muted">จุดแดง = มีปัญหา · จุดเหลือง = ควรดู · ✓ = ตรวจแล้ว · แตะรายการเพื่อดูรูปและแก้ไข</p>';
+  out.innerHTML=h; bindBack();
+  Array.prototype.forEach.call(out.querySelectorAll('.lrow'),function(b){
+    b.onclick=function(){FROM='list';CHECK.open=L.data.records[+b.getAttribute('data-i')];drawDetail();window.scrollTo(0,0);};
+  });
+}
+function bindBack(){var b=document.getElementById('lback');if(b) b.onclick=function(){LIST=null;draw();window.scrollTo(0,0);};}
+
 var toastT;
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none';},2500);}
 
@@ -496,6 +607,11 @@ function init(){
   ms.value=now.getMonth()+1; ys.value=cy;
   ms.onchange=load; ys.onchange=load;
   CHECK.date=bkkToday();
+  out.addEventListener('click',function(e){
+    if(VIEW==='check'||LIST) return;
+    var el=e.target.closest('[data-go]'); if(!el) return;
+    e.stopPropagation(); openList(el.getAttribute('data-go'));
+  });
   api({action:'admin.init'}).then(function(res){
     if(!res.ok){out.innerHTML=errBox(res.code==='BAD_KEY'?'ลิงก์นี้ใช้งานไม่ได้ กรุณาขอลิงก์ใหม่':(res.error||res.code));return;}
     ME=res; document.getElementById('who').textContent='ผู้ตรวจ: '+res.reviewer.name;
